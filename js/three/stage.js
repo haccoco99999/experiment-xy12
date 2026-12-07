@@ -35,8 +35,8 @@
     } catch (e) { console.error(e); return false; }
     var r = S.renderer;
     r.outputColorSpace = T.SRGBColorSpace;
-    r.toneMapping = T.NeutralToneMapping;
-    r.toneMappingExposure = 1.0;
+    r.toneMapping = T.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.08;
     r.shadowMap.enabled = true;
     r.shadowMap.type = T.PCFShadowMap;
     r.setClearColor(0x000000, 0);
@@ -231,9 +231,9 @@
     var N = o.size || 220, r = S.renderer;
     var sc = new T.Scene();
     sc.environment = S.envTex; sc.environmentIntensity = 0.7;
-    sc.add(new T.HemisphereLight(0xeaf5ff, 0xa08c6a, 1.5));
-    var sun = new T.DirectionalLight(0xfff0d6, 2.4); sun.position.set(3, 6, 5); sc.add(sun);
-    var fill = new T.DirectionalLight(0xcfe3ff, 0.6); fill.position.set(-4, 2, 3); sc.add(fill);
+    sc.add(new T.HemisphereLight(0xe6f0e8, 0xb7a184, 1.5));
+    var sun = new T.DirectionalLight(0xffedcf, 2.25); sun.position.set(3, 6, 5); sc.add(sun);
+    var fill = new T.DirectionalLight(0xd9e8e4, 0.7); fill.position.set(-4, 2, 3); sc.add(fill);
     var holder = new T.Group(); sc.add(holder);
     var obj = build(holder) || holder;
     if (obj !== holder) holder.add(obj);

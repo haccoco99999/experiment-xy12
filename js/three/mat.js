@@ -17,7 +17,7 @@
   }
   function once(key, fn) { return cache[key] || (cache[key] = fn()); }
 
-  /* ---------- palette (from the earlier "Bio-Explorer Lab" design tokens + natural colours) ---------- */
+  /* ---------- storybook palette: warm wood, soft garden greens and gentle highlights ---------- */
   var C = {
     terracotta: 0xc9693f, terracottaDark: 0xa4502f, stem: 0x5cab4a, leaf: 0x4fa83f, leafLight: 0x8ccb45,
     water: 0x59bff2, wood: 0xc08a57, black: 0x22242a, plasticBlue: 0x2f86de, plasticGreen: 0x2fb36a,
@@ -41,11 +41,11 @@
     var W = 1024, H = 512, c = mk(W, H), g = c.getContext('2d'), R = U.rng(7), planks = 6, ph = H / planks;
     for (var p = 0; p < planks; p++) {
       var y0 = p * ph;
-      g.fillStyle = 'hsl(' + (27 + R() * 6) + ',' + (46 + R() * 8) + '%,' + (52 + R() * 6) + '%)';
+      g.fillStyle = 'hsl(' + (29 + R() * 7) + ',' + (42 + R() * 8) + '%,' + (56 + R() * 7) + '%)';
       g.fillRect(0, y0, W, ph);
       for (var i = 0; i < 52; i++) {
         var yy = y0 + R() * ph, amp = 1 + R() * 3.2, ph0 = R() * 6.28, fr = 0.004 + R() * 0.011;
-        g.strokeStyle = 'rgba(' + ((92 + R() * 30) | 0) + ',' + ((52 + R() * 20) | 0) + ',22,' + (0.05 + R() * 0.17) + ')';
+        g.strokeStyle = 'rgba(' + ((112 + R() * 25) | 0) + ',' + ((75 + R() * 22) | 0) + ',40,' + (0.04 + R() * 0.1) + ')';
         g.lineWidth = 0.6 + R() * 1.9;
         g.beginPath();
         for (var x = 0; x <= W; x += 16) { var y = yy + Math.sin(x * fr + ph0) * amp; if (x === 0) g.moveTo(x, y); else g.lineTo(x, y); }
@@ -58,26 +58,25 @@
           g.beginPath(); g.ellipse(kx, ky, 8 * r + 4, 3 * r + 2, 0, 0, 6.283); g.stroke();
         }
       }
-      g.fillStyle = 'rgba(60,32,12,0.55)'; g.fillRect(0, y0, W, 3);
-      g.fillStyle = 'rgba(255,232,190,0.20)'; g.fillRect(0, y0 + 3, W, 2);
+      g.fillStyle = 'rgba(91,63,38,0.24)'; g.fillRect(0, y0, W, 2);
+      g.fillStyle = 'rgba(255,246,221,0.35)'; g.fillRect(0, y0 + 2, W, 2);
     }
     return tex(c);
   }
 
   function drawGrass() {
     var S = 512, c = mk(S, S), g = c.getContext('2d'), R = U.rng(11);
-    g.fillStyle = '#7dbb4c'; g.fillRect(0, 0, S, S);
+    g.fillStyle = '#8dbb69'; g.fillRect(0, 0, S, S);
     for (var i = 0; i < 26; i++) { // soft macro blotches
-      var gr = g.createRadialGradient(R() * S, R() * S, 4, R() * S, R() * S, 90 + R() * 80);
       var x = R() * S, y = R() * S, rr = 60 + R() * 110, dark = R() < 0.5;
-      gr = g.createRadialGradient(x, y, 2, x, y, rr);
-      gr.addColorStop(0, dark ? 'rgba(60,120,40,0.35)' : 'rgba(170,220,100,0.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      var gr = g.createRadialGradient(x, y, 2, x, y, rr);
+      gr.addColorStop(0, dark ? 'rgba(61,112,49,0.24)' : 'rgba(211,221,128,0.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
     }
-    var cols = ['#5da33a', '#6db544', '#8fcf58', '#a5d968', '#4f9532'];
-    for (i = 0; i < 5200; i++) {
-      var bx = R() * S, by = R() * S, len = 5 + R() * 9, ang = -1.57 + (R() - 0.5) * 0.9;
-      g.strokeStyle = cols[(R() * cols.length) | 0]; g.globalAlpha = 0.55 + R() * 0.4; g.lineWidth = 1 + R() * 1.4;
+    var cols = ['#6f9c58', '#7fae62', '#9cbd6c', '#afc87a', '#5f8c50'];
+    for (i = 0; i < 2200; i++) {
+      var bx = R() * S, by = R() * S, len = 4 + R() * 8, ang = -1.57 + (R() - 0.5) * 0.9;
+      g.strokeStyle = cols[(R() * cols.length) | 0]; g.globalAlpha = 0.38 + R() * 0.34; g.lineWidth = 1 + R() * 1.6;
       g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + Math.cos(ang) * len, by + Math.sin(ang) * len); g.stroke();
     }
     g.globalAlpha = 1;
@@ -85,10 +84,28 @@
   }
 
   function drawSky() {
-    var c = mk(2, 512), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, '#4fa6ff'); gr.addColorStop(0.32, '#8fcaff'); gr.addColorStop(0.58, '#cdeaff');
-    gr.addColorStop(0.78, '#f2fbff'); gr.addColorStop(1, '#e4f2df');
-    g.fillStyle = gr; g.fillRect(0, 0, 2, 512);
+    var W = 512, H = 512, c = mk(W, H), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, '#91c5da'); gr.addColorStop(0.34, '#c6e0e1'); gr.addColorStop(0.65, '#f2e4c8');
+    gr.addColorStop(1, '#e5d2ad');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    var sun = g.createRadialGradient(416, 86, 5, 416, 86, 86);
+    sun.addColorStop(0, 'rgba(255,244,198,0.9)'); sun.addColorStop(0.56, 'rgba(255,233,173,0.52)'); sun.addColorStop(1, 'rgba(255,233,173,0)');
+    g.fillStyle = sun; g.fillRect(320, 0, 192, 182);
+    g.fillStyle = 'rgba(255,239,190,0.62)'; g.beginPath(); g.arc(416, 86, 30, 0, 6.283); g.fill();
+    function cloud(x, y, scale) {
+      g.fillStyle = 'rgba(108,139,145,0.08)';
+      [[0, 8, 40, 20], [28, 0, 38, 28], [58, 9, 44, 21], [28, 14, 58, 22]].forEach(function (b) {
+        g.beginPath(); g.ellipse(x + b[0] * scale, y + b[1] * scale, b[2] * scale, b[3] * scale, 0, 0, 6.283); g.fill();
+      });
+      g.fillStyle = 'rgba(255,252,239,0.66)';
+      [[0, 3, 38, 18], [27, -5, 35, 25], [58, 4, 41, 18], [28, 10, 56, 20]].forEach(function (b) {
+        g.beginPath(); g.ellipse(x + b[0] * scale, y + b[1] * scale, b[2] * scale, b[3] * scale, 0, 0, 6.283); g.fill();
+      });
+    }
+    cloud(54, 118, 0.72); cloud(250, 54, 0.48); cloud(286, 187, 0.62);
+    g.globalAlpha = 0.24; g.fillStyle = '#fff7df';
+    for (var i = 0; i < 8; i++) { g.beginPath(); g.ellipse(70 + i * 58, 268 + Math.sin(i * 1.5) * 14, 54, 13, 0, 0, 6.283); g.fill(); }
+    g.globalAlpha = 1;
     return tex(c);
   }
 
@@ -209,8 +226,8 @@
   /* Wood shavings for the chick cage floor. */
   function drawBedding() {
     var S = 256, c = mk(S, S), g = c.getContext('2d'), R = U.rng(41);
-    g.fillStyle = '#e3c789'; g.fillRect(0, 0, S, S);
-    var cols = ['#f3dfa8', '#cfae6a', '#ecd396', '#b9964f', '#f7e8be'];
+    g.fillStyle = '#ead9ad'; g.fillRect(0, 0, S, S);
+    var cols = ['#f4e7c2', '#d9c18d', '#ecd9a7', '#c8ad76', '#f9edcf'];
     g.lineCap = 'round';
     for (var i = 0; i < 620; i++) {
       var x = R() * S, y = R() * S, len = 10 + R() * 22, a = R() * 6.283;
@@ -235,18 +252,33 @@
     arr.forEach(function (ln, i) { g.fillText(ln, W / 2, y0 + i * lh); });
     return tex(c);
   }
-
+function drawFur() {
+  var S = 256, c = mk(S, S), g = c.getContext('2d'), R = U.rng(77);
+  g.fillStyle = '#f4efe6'; g.fillRect(0, 0, S, S);
+  g.lineCap = 'round';
+  for (var i = 0; i < 4500; i++) {
+    var x = R() * S, y = R() * S, len = 4 + R() * 7, a = 1.57 + (R() - 0.5) * 0.35;
+    var v = (225 + R() * 30) | 0;
+    g.strokeStyle = 'rgba(' + v + ',' + (v - 4) + ',' + (v - 12) + ',0.35)';
+    g.lineWidth = 0.7 + R() * 0.9;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke();
+  }
+  return tex(c, { repeat: [3, 3] });
+}
   Lab.mat = {
     C: C,
     std: function (color, o) {
       o = o || {};
-      return new T.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.62, metalness: 0.0 }, o));
-    },
+      return new T.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.72, metalness: 0.0, envMapIntensity: 0.65 }, o));
+    },phys: function (color, o) {
+   o = o || {};
+   return new T.MeshPhysicalMaterial(Object.assign({ color: color, roughness: 0.76, metalness: 0.0, envMapIntensity: 0.6 }, o));
+ },
     basic: function (color, o) { return new T.MeshBasicMaterial(Object.assign({ color: color }, o || {})); },
     clearPlastic: function (o) {
       return new T.MeshStandardMaterial(Object.assign({
         color: 0xe6f6ff, transparent: true, opacity: 0.2, roughness: 0.06, metalness: 0.0,
-        side: T.DoubleSide, depthWrite: false, envMapIntensity: 1.6
+        side: T.DoubleSide, depthWrite: false, envMapIntensity: 1.15
       }, o || {}));
     },
     textTexture: textTexture,
@@ -255,7 +287,7 @@
       grass: function () { return once('grass', drawGrass); },
       sky: function () { return once('sky', drawSky); },
       blob: function () { return once('blob', drawBlob); },
-      glow: function () { return once('glow', drawGlow); },
+      glow: function () { return once('glow', drawGlow); },fur: function () { return once('fur', drawFur); },
       leaf: function (kind) { return once('leaf' + (kind || 'bean'), function () { return drawLeaf(kind || 'bean'); }); },
       soil: function (state, kind) { return once('soil' + state + (kind || 'face'), function () { return drawSoil(state, kind || 'face'); }); },
       terracotta: function () { return once('terra', function () { return drawNoise(21, '#e9e9e9', 0.5); }); },

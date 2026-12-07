@@ -5,7 +5,7 @@
   var T = window.THREE, U = Lab.util, M = Lab.mat, P = Lab.prim;
 
   var TABLE = { w: 9.4, d: 4.9, thick: 0.42, height: 6.2 };
-  var HAZE = 0xe1f0e4;
+  var HAZE = 0xd8e3c9;
 
   function instanced(geo, mat, n, place) {
     var im = new T.InstancedMesh(geo, mat, n), m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3(), col = new T.Color();
@@ -28,7 +28,7 @@
     /* sky + haze */
     scene.background = M.tex.sky();
     scene.backgroundIntensity = 1;
-    scene.fog = new T.Fog(HAZE, 34, 96);
+    scene.fog = new T.Fog(HAZE, 42, 116);
 
     /* lawn */
     var lawn = new T.Mesh(new T.CircleGeometry(120, 64), new T.MeshStandardMaterial({ map: M.tex.grass(), roughness: 1, color: 0xffffff }));
@@ -36,7 +36,7 @@
     g.add(lawn);
 
     /* picket fence */
-    var fenceMat = M.std(0xf7f1e3, { roughness: 0.8 });
+    var fenceMat = M.std(0xf3e9d5, { roughness: 0.9 });
     var pickets = instanced(new T.BoxGeometry(0.34, 1.7, 0.14), fenceMat, 96, function (i, p, s) {
       p.set(-24 + i * 0.5, groundY + 0.85, -11); s.set(1, 1, 1); return false;
     });
@@ -47,7 +47,7 @@
     });
 
     /* hedge (a row of leafy blobs) */
-    var R = U.rng(5), greens = [0x4f9a3c, 0x5fae45, 0x458a35, 0x6cba4d, 0x3f7f31];
+    var R = U.rng(5), greens = [0x739c5a, 0x8eae68, 0x668d54, 0xa2bd76, 0x5f8050];
     var hedge = instanced(new T.IcosahedronGeometry(1, 2), M.std(0xffffff, { roughness: 0.95 }), 46, function (i, p, s, col) {
       p.set(-25 + i * 1.12 + R() * 0.4, groundY + 1.6 + R() * 0.5, -14 - R() * 1.2);
       var k = 1.5 + R() * 0.7; s.set(k * 1.25, k, k); col.set(greens[(R() * greens.length) | 0]);
@@ -55,10 +55,10 @@
     g.add(hedge);
 
     /* a few round trees */
-    var crowns = [0x58a840, 0x4a9a38, 0x69b84a, 0x3f8a33];
+    var crowns = [0x83a965, 0x74985d, 0x9bb574, 0x688d56];
     [[-15, -22, 1.2], [-8, -26, 1.5], [3, -30, 1.7], [12, -24, 1.3], [19, -21, 1.1], [-22, -18, 1.0], [26, -28, 1.6]].forEach(function (t, i) {
       var tree = new T.Group(), k = t[2];
-      var trunk = new T.Mesh(new T.CylinderGeometry(0.28 * k, 0.4 * k, 5.2 * k, 10), M.std(0x7a5636, { roughness: 1 }));
+      var trunk = new T.Mesh(new T.CylinderGeometry(0.28 * k, 0.4 * k, 5.2 * k, 12), M.std(0x98734e, { roughness: 1 }));
       trunk.position.y = 2.6 * k; tree.add(trunk);
       [[0, 6.4, 0, 3.0], [-1.7, 5.4, 0.4, 2.2], [1.8, 5.6, -0.3, 2.3]].forEach(function (c) {
         var cr = new T.Mesh(new T.IcosahedronGeometry(c[3] * k, 2), M.std(crowns[(i + (c[0] > 0 ? 1 : 0)) % crowns.length], { roughness: 0.95 }));
@@ -69,7 +69,7 @@
     });
 
     /* wild flowers scattered on the lawn behind and beside the table */
-    var fc = [0xf7a8c4, 0xffe066, 0xffffff, 0xc9a6f5, 0xff9a6b], R2 = U.rng(9);
+    var fc = [0xe8a6ac, 0xf0cd75, 0xfff5dc, 0xc6aed0, 0xe7a277], R2 = U.rng(9);
     g.add(instanced(new T.SphereGeometry(0.13, 8, 6), M.std(0xffffff, { roughness: 0.8 }), 190, function (i, p, s, col) {
       var a = R2() * 6.283, rad = 6 + R2() * 12;
       p.set(Math.cos(a) * rad * 1.5, groundY + 0.13, -4 - Math.abs(Math.sin(a)) * rad * 0.7); s.set(1, 1, 1); col.set(fc[(R2() * fc.length) | 0]);
@@ -92,14 +92,14 @@
     var tableShadow = P.blobShadow(TABLE.w * 0.62, TABLE.d * 0.75, 0.5); tableShadow.position.y = groundY + 0.02; g.add(tableShadow);
 
     /* lights */
-    var hemi = new T.HemisphereLight(0xdff2ff, 0xa08a66, 1.05); scene.add(hemi);
-    var sun = new T.DirectionalLight(0xfff0d2, 2.7);
+    var hemi = new T.HemisphereLight(0xe6f0e8, 0xb7a184, 1.05); scene.add(hemi);
+    var sun = new T.DirectionalLight(0xffedcf, 2.25);
     sun.position.set(6.5, 11, 7.5); sun.target.position.set(0, 0, 0);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 7, bottom: -7, near: 1, far: 34 });
     sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
     scene.add(sun); scene.add(sun.target);
-    var fill = new T.DirectionalLight(0xd2e4ff, 0.55); fill.position.set(-7, 4, 6); scene.add(fill);
+    var fill = new T.DirectionalLight(0xd9e8e4, 0.65); fill.position.set(-7, 4, 6); scene.add(fill);
 
     var base = { hemi: hemi.intensity, sun: sun.intensity, fill: fill.intensity, env: 0.55, sunColor: sun.color.clone(), hemiSky: hemi.color.clone() };
     var tint = new T.Color();
@@ -111,7 +111,7 @@
         sun.intensity = base.sun * k; hemi.intensity = base.hemi * (0.28 + 0.72 * k); fill.intensity = base.fill * (0.4 + 0.6 * k);
         scene.environmentIntensity = base.env * (0.25 + 0.75 * k); scene.backgroundIntensity = 0.16 + 0.84 * k;
         scene.fog.color.setHex(HAZE).multiplyScalar(0.18 + 0.82 * k);
-        sun.color.copy(base.sunColor).lerp(new T.Color(0xff9a52), (1 - k) * 0.5);
+        sun.color.copy(base.sunColor).lerp(new T.Color(0xc98b67), (1 - k) * 0.5);
         Lab.loop.wake();
       },
       /* gentle colour cast for very cold / very hot air (amount 0..1) */

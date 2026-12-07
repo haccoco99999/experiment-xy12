@@ -43,6 +43,19 @@ A good answer lists all five rules (including the 90% usage rule and Vietnamese 
 
 ## Log (newest first)
 
+### 2026-12-07, Copilot: làm mới đồ họa 8 thí nghiệm theo phong cách sách tranh
+
+- `css/app.css`: đồng bộ màu, nút, thẻ, bảng và nhãn theo tông giấy ấm; làm mới trang chủ.
+- `js/three/env.js`, `mat.js`, `stage.js`: thêm bầu trời và chất liệu vườn dịu hơn, chỉnh ánh sáng chung và ảnh thu nhỏ. Không sửa logic thí nghiệm.
+- Kiểm tra cú pháp ba tệp JavaScript và `node --test "tests/*.test.js"`: 135/135 đạt. Kịch bản trình duyệt `file://` cho cả 8 thí nghiệm đều mở cảnh; `exp4/airGo` hoàn tất đủ O₂ và CO₂.
+- Còn lại: không có. Câu hỏi mở: không có.
+
+### 2026-12-07, Copilot: làm mới mô hình chuột bạch theo ảnh hamster
+
+- `js/models/rat.js`: đổi dáng chuột 3D thành hamster trắng thân tròn, má đầy, tai nhỏ và chân ngắn; giữ nguyên API, chuyển động đi/thở/nhai, vùng tương tác và cơ quan X-quang.
+- `node --test "tests/*.test.js"`: 135/135 đạt. Mở `index.html#exp4` bằng `file://`; kịch bản trình duyệt `exp4/airGo` và `exp4/food` đạt. Kiểm tra trực tiếp chu kỳ chân và bật/tắt cơ quan X-quang đều hoạt động.
+- Còn lại: không có. Câu hỏi mở: không có.
+
 ### 2026-11-21, Copilot: sao chép source sang thư mục experiment-xy12 mới
 
 - Sao chép 128 tệp vào `D:\New folder (2)\experiment-xy12`, không chép `.git`; giữ nguyên `.git` của thư mục đích.
