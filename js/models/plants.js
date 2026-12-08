@@ -21,16 +21,22 @@
     var m = new T.Mesh(g, mat); m.position.z = z || 0; m.receiveShadow = true; m.castShadow = false; return m;
   }
 
-  /* ---------------- roots ---------------- */
+  /* ---------------- roots ----------------
+     A tap root (smooth, tapering), NLAT first-order side roots, each with two second-order roots, and a cloud of
+     fine root hairs. Which side roots show, their length, thickness and waviness come from Lab.logic.exp1. */
+  var NLAT = 14;
   function makeRootDefs() {
-    var R = U.rng(1234), defs = [], i, tapWob = [];
-    for (i = 0; i <= 10; i++) tapWob.push((R() - 0.5) * 0.12);
-    defs.push({ kind: 'tap', wob: tapWob, r0: 0.03, r1: 0.008, nSeg: 10 });
-    var nLat = 9;
-    for (i = 0; i < nLat; i++) {
-      var t = 0.10 + (i / (nLat - 1)) * 0.78;
-      defs.push({ kind: 'lat', side: i % 2 ? 1 : -1, t: t, ang: 0.3 + R() * 0.5, len: (0.36 + 0.3 * Math.sin(Math.PI * (t * 0.9 + 0.05))) * (0.75 + R() * 0.5), ph: R() * 6.28, r0: 0.017, r1: 0.005, nSeg: 6, idx: i });
-      defs.push({ kind: 'sub', parent: defs.length - 1, s: 0.35 + R() * 0.3, ang: 0.9 + R() * 0.5, len: 0.15 + R() * 0.12, ph: R() * 6.28, r0: 0.009, r1: 0.003, nSeg: 4, idx: i });
+    var R = U.rng(1234), defs = [], i;
+    defs.push({ kind: 'tap', tw: [R() * 6.28, R() * 6.28, 0.05 + R() * 0.03, 0.025 + R() * 0.02], r0: 0.034, r1: 0.006, nSeg: 24 });
+    for (i = 0; i < NLAT; i++) {
+      var t = 0.08 + (i / (NLAT - 1)) * 0.8 + (R() - 0.5) * 0.03;
+      defs.push({ kind: 'lat', side: (i % 2 ? 1 : -1) * (R() < 0.15 ? -1 : 1), t: t, ang: 0.05 + R() * 0.8, bend: 0.2 + R() * 0.7, wig: 0.15 + R() * 0.3,
+        len: (0.34 + 0.3 * Math.sin(Math.PI * (t * 0.9 + 0.05))) * (0.6 + R() * 0.75), ph: R() * 6.28, r0: 0.018, r1: 0.004, nSeg: 14, idx: i });
+      var li = defs.length - 1;
+      for (var k = 0; k < 2; k++) {
+        defs.push({ kind: 'sub', parent: li, s: 0.25 + k * 0.32 + R() * 0.12, ang: (k ? -0.3 : 0.6) + R() * 0.8, bend: 0.3 + R() * 0.4, wig: 0.2 + R() * 0.3,
+          len: 0.12 + R() * 0.12, ph: R() * 6.28, r0: 0.009, r1: 0.0025, nSeg: 8, idx: i });
+      }
     }
     return defs;
   }
@@ -87,47 +93,117 @@
 
     /* --- roots drawn on the cut face --- */
     var rootsG = new T.Group(); rootsG.position.set(0, soilTop, 0.02); g.add(rootsG);
-    var rootMat = M.std(PAL.cream, { roughness: 0.55, emissive: 0x2a2114, emissiveIntensity: 0.5 });
-    var defs = makeRootDefs();
+    // vertex colours shade each root from light brown at the collar to creamy white at the young tip;
+    // the material colour (cream, shrivelled brown, rotten…) tints the whole system
+    var rootMat = M.std(PAL.cream, { roughness: 0.5, emissive: 0x2a2114, emissiveIntensity: 0.25, vertexColors: true });
+    var shadowMat = new T.MeshBasicMaterial({ color: 0x120904, transparent: true, opacity: 0.5, depthWrite: false });
+    var defs = makeRootDefs(), cA = new T.Color(), cB = new T.Color(1, 0.99, 0.95);
     defs.forEach(function (d) {
-      d.tube = new P.TubeGeo(d.nSeg, 5);
+      d.tube = new P.TubeGeo(d.nSeg, 6);
+      var nv = (d.nSeg + 1) * 7, cols = new Float32Array(nv * 3);
+      cA.setRGB(d.kind === 'tap' ? 0.7 : d.kind === 'lat' ? 0.8 : 0.88, d.kind === 'tap' ? 0.52 : d.kind === 'lat' ? 0.64 : 0.78, d.kind === 'tap' ? 0.32 : d.kind === 'lat' ? 0.44 : 0.6);
+      for (var i = 0; i <= d.nSeg; i++) {
+        var c = cA.clone().lerp(cB, Math.pow(i / d.nSeg, 0.7));
+        for (var j = 0; j < 7; j++) { var k = (i * 7 + j) * 3; cols[k] = c.r; cols[k + 1] = c.g; cols[k + 2] = c.b; }
+      }
+      d.tube.geometry.setAttribute('color', new T.BufferAttribute(cols, 3));
       d.mesh = new T.Mesh(d.tube.geometry, rootMat); d.mesh.castShadow = false;
-      d.pts = []; for (var i = 0; i <= d.nSeg; i++) d.pts.push({ x: 0, y: 0, z: 0 });
-      rootsG.add(d.mesh);
+      d.shade = new T.Mesh(d.tube.geometry, shadowMat); d.shade.position.set(0.007, -0.009, -0.008); d.shade.renderOrder = -1;  // dark rim: the root lies in a groove of soil
+      d.pts = []; for (i = 0; i <= d.nSeg; i++) d.pts.push({ x: 0, y: 0, z: 0 });
+      rootsG.add(d.shade, d.mesh);
     });
+
+    /* fine root hairs: two short bent strokes each, packed into one line mesh */
+    var MAXH = 1100, hairPos = new Float32Array(MAXH * 4 * 3), hairCol = new Float32Array(MAXH * 4 * 3);
+    for (var hc = 0; hc < MAXH * 4; hc++) { var w = hc % 4 === 3 ? 1 : hc % 4 === 0 ? 0.8 : 0.92; hairCol[hc * 3] = w; hairCol[hc * 3 + 1] = w * 0.97; hairCol[hc * 3 + 2] = w * 0.9; }
+    var hairGeo = new T.BufferGeometry();
+    hairGeo.setAttribute('position', new T.BufferAttribute(hairPos, 3));
+    hairGeo.setAttribute('color', new T.BufferAttribute(hairCol, 3));
+    var hairMat = new T.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false });
+    var hairs = new T.LineSegments(hairGeo, hairMat); hairs.frustumCulled = false; hairs.userData.noPick = true; rootsG.add(hairs);
+
+    /* crumbs of soil and grit lying over parts of the roots, so they look grown through the soil, not stuck on */
+    var NGR = 170, grains = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), M.std(0xffffff, { roughness: 1, flatShading: true }), NGR);
+    var grainCols = [0x2c1b0f, 0x3d2818, 0x553a24, 0x6e5238, 0x7d766c, 0x4a4038];
+    (function () { var Rg = U.rng(808), cc = new T.Color(); for (var i = 0; i < NGR; i++) grains.setColorAt(i, cc.setHex(grainCols[(Rg() * grainCols.length) | 0])); })();
+    grains.instanceColor.needsUpdate = true; grains.castShadow = false; grains.userData.noPick = true; grains.frustumCulled = false; rootsG.add(grains);
+    var gm = new T.Matrix4(), gq = new T.Quaternion(), gp = new T.Vector3(), gs = new T.Vector3(), ge = new T.Euler();
+
     var rootParams = { len: 0.62, spread: 1, thick: 1, sparse: 0, wave: 0, color: 'cream' };
     var maxDepth = soilTop - POT.base - 0.07;
     function clampX(x, y) { var lim = ri(soilTop + y) - 0.07; return Math.max(-lim, Math.min(lim, x)); }
+    function tapX(s, tapD) { var w = defs[0].tw; return (Math.sin(s * 3.1 + w[0]) * w[2] + Math.sin(s * 7.3 + w[1]) * w[3]) * s * tapD * 1.2; }
+    function along(d, u) {                       // point on a root at 0..1 of its length
+      var f = u * d.nSeg, i0 = Math.min(Math.floor(f), d.nSeg - 1), fr = f - i0, a = d.pts[i0], b = d.pts[i0 + 1];
+      return { x: a.x + (b.x - a.x) * fr, y: a.y + (b.y - a.y) * fr, tx: b.x - a.x, ty: b.y - a.y };
+    }
     function updateRoots(p) {
       Object.assign(rootParams, p || {});
       var len = rootParams.len, sp = rootParams.spread, th = rootParams.thick, wv = rootParams.wave;
-      rootMat.color.setHex(col(rootParams.color));
-      var latVisible = Math.round(9 * (1 - rootParams.sparse));
-      var tapD = maxDepth * len, tap = defs[0], latPts = {};
-      defs.forEach(function (d, di) {
-        var pts = d.pts, n = d.nSeg, i, hide = false, base;
+      rootMat.color.setHex(col(rootParams.color)); hairMat.color.copy(rootMat.color);
+      shadowMat.opacity = rootParams.color === 'shrivel' ? 0.2 : 0.5;                 // on pale dry soil a dark rim would read as a crack
+      var latVisible = Math.round(NLAT * (1 - rootParams.sparse));
+      var tapD = maxDepth * len, shown = [];
+      defs.forEach(function (d) {
+        var pts = d.pts, n = d.nSeg, i, hide = false;
         if (d.kind === 'tap') {
-          for (i = 0; i <= n; i++) { var s = i / n; pts[i].x = tap.wob[i] * tapD * s * 1.5 + Math.sin(s * 22 + 1) * wv * 0.03; pts[i].y = -s * tapD; }
+          for (i = 0; i <= n; i++) { var s = i / n; pts[i].x = tapX(s, tapD) + Math.sin(s * 22 + 1) * wv * 0.03; pts[i].y = -s * tapD; }
         } else {
           var owner = d.kind === 'lat' ? d : defs[d.parent];
           hide = owner.idx >= latVisible || len < 0.06;
           var bx, by, sideDir = owner.side;
-          if (d.kind === 'lat') { bx = tap.wob[Math.round(d.t * 10)] * tapD * d.t * 1.5; by = -d.t * tapD; }
-          else { var op = defs[d.parent].pts, f = d.s * defs[d.parent].nSeg, i0 = Math.floor(f), fr = f - i0, i1 = Math.min(i0 + 1, defs[d.parent].nSeg); bx = op[i0].x + (op[i1].x - op[i0].x) * fr; by = op[i0].y + (op[i1].y - op[i0].y) * fr; }
-          var Ll = d.len * len * (d.kind === 'lat' ? sp : sp * 0.9) * 1.05, ang0 = d.ang;
+          if (d.kind === 'lat') { bx = tapX(d.t, tapD); by = -d.t * tapD; }
+          else { var bp = along(defs[d.parent], d.s); bx = bp.x; by = bp.y; }
+          var Ll = d.len * len * (d.kind === 'lat' ? sp : sp * 0.9) * 1.05;
           for (i = 0; i <= n; i++) {
-            var u = i / n, a = ang0 + 0.55 * u * (d.kind === 'lat' ? 1 : 0.6);
+            var u = i / n, a = d.ang + d.bend * u * u * (d.kind === 'lat' ? 1.4 : 1) + Math.sin(u * 4.5 + d.ph) * d.wig;    // grows out, wanders, then curves down
             var wx = Math.sin(u * 9 + d.ph) * wv * 0.035, wy = Math.cos(u * 8 + d.ph) * wv * 0.025;
-            pts[i].x = clampX(bx + sideDir * u * Ll * Math.cos(a) + wx, by - u * Ll * Math.sin(a));
-            pts[i].y = Math.max(-maxDepth, by - u * Ll * Math.sin(a) + wy);
+            var px = i === 0 ? bx : pts[i - 1].x + sideDir * (Ll / n) * Math.cos(a), py = i === 0 ? by : pts[i - 1].y - (Ll / n) * Math.sin(a);
+            if (i > 0) { px += Math.sin(u * 5 + d.ph) * 0.004; }
+            pts[i].x = clampX(px + (i ? wx / n : 0), py); pts[i].y = Math.max(-maxDepth, py + (i ? wy / n : 0));
           }
         }
-        d.mesh.visible = !hide;
+        d.mesh.visible = d.shade.visible = !hide;
         if (!hide) {
           var r0 = d.r0 * th * (0.55 + 0.45 * Math.min(1, len + 0.25)), r1 = d.r1 * th;
-          d.tube.update(pts, function (t) { return (r0 + (r1 - r0) * t) * (1 - 0.4 * wv * Math.abs(Math.sin(t * 7))); });   // shrivelled roots get uneven
+          d.rad = r0;
+          d.tube.update(pts, function (t) { return (r0 + (r1 - r0) * Math.pow(t, 0.8)) * (1 - 0.4 * wv * Math.abs(Math.sin(t * 7))); });   // shrivelled roots get uneven
+          shown.push(d);
         }
       });
+
+      /* root hairs: many on a healthy, well-watered root; few and short on a dry or weak one */
+      var Rh = U.rng(4242), nh = 0, dens = (1 - rootParams.sparse * 0.7) * (1 - 0.75 * Math.min(1, wv)) * Math.max(0.2, Math.min(1, len * 1.4));
+      shown.forEach(function (d) {
+        var cnt = Math.round((d.kind === 'tap' ? 26 : d.kind === 'lat' ? 18 : 9) * dens);
+        for (var h = 0; h < cnt && nh < MAXH; h++) {
+          var u = 0.15 + Math.pow(Rh(), 0.6) * 0.82, q = along(d, u), tl = Math.hypot(q.tx, q.ty) || 1;
+          var side = Rh() < 0.5 ? 1 : -1, nx = -q.ty / tl * side, ny = q.tx / tl * side, tx = q.tx / tl, ty = q.ty / tl;
+          var L = (0.022 + Rh() * 0.04) * (1 - 0.5 * Math.min(1, wv)) * Math.min(1.15, th), bend = (Rh() - 0.3) * 0.6, z = (Rh() - 0.5) * 0.012;
+          var mx = q.x + (nx + tx * 0.35) * L * 0.5, my = q.y + (ny + ty * 0.35) * L * 0.5;
+          var ex = mx + (nx + tx * (0.35 + bend)) * L * 0.5, ey = my + (ny + ty * (0.35 + bend)) * L * 0.5 - 0.006;
+          var k = nh * 12;
+          hairPos.set([q.x, q.y, z, mx, my, z, mx, my, z, ex, ey, z], k);
+          nh++;
+        }
+      });
+      hairGeo.setDrawRange(0, nh * 4); hairGeo.attributes.position.needsUpdate = true;
+      hairs.visible = nh > 0;
+
+      /* soil crumbs: two thirds sit on top of roots, the rest are scattered over the cut face */
+      var Rg = U.rng(909);
+      for (var gi = 0; gi < NGR; gi++) {
+        var size = 0.006 + Rg() * 0.012, zf;
+        if (shown.length && gi < NGR * 0.66) {
+          var d = shown[(Rg() * shown.length) | 0], q2 = along(d, 0.05 + Rg() * 0.9), r = d.rad || 0.01;
+          gp.set(q2.x + (Rg() - 0.5) * r * 2.2, q2.y + (Rg() - 0.5) * r * 2.2, r * 0.75 + size * 0.3);
+        } else {
+          var yy = -Rg() * maxDepth; gp.set(clampX((Rg() * 2 - 1) * 0.8, yy), yy, 0.004);
+        }
+        gq.setFromEuler(ge.set(Rg() * 3, Rg() * 3, Rg() * 3)); gs.set(size, size * (0.6 + Rg() * 0.4), size * 0.5);
+        gm.compose(gp, gq, gs); grains.setMatrixAt(gi, gm);
+      }
+      grains.instanceMatrix.needsUpdate = true;
       Lab.loop.wake();
     }
 

@@ -43,6 +43,41 @@ A good answer lists all five rules (including the 90% usage rule and Vietnamese 
 
 ## Log (newest first)
 
+### 2026-12-09, Claude: bàn thí nghiệm dùng vân gỗ từ ảnh bàn của người dùng
+
+- Người dùng gửi ảnh bàn gỗ tách nền và muốn thay bàn cũ bằng ảnh phẳng. Đã giải thích và làm cách khác: giữ bàn 3D (camera, vùng thả, bóng vẫn đúng), phủ vân gỗ thật lấy từ ảnh. Ảnh gốc: `assets/ban-thi-nghiem.png`. `tools/cat-anh-ban.ps1` cắt ra `assets/ban-mat.jpg` (mặt bàn, ghép 3 dải như các tấm ván), `ban-canh.jpg`, `ban-vien.jpg`, `ban-chan.jpg`; `tools/make-bg-js.mjs` nhúng chúng vào `js/three/bg-table.js` (nạp sau bg-garden.js).
+- `js/three/mat.js`: `M.tex.tableTop/tableApron/tableLeg`. `js/three/env.js`: UV riêng cho mặt bàn (mặt trên ở 3/4 trên của atlas, cạnh ở 1/4 dưới), viền và chân dùng ảnh riêng. Cả 8 thí nghiệm dùng chung `Lab.env`, không thí nghiệm nào có bàn riêng.
+- `node --test "tests/*.test.js"`: 135/135 đạt. Ảnh headless 8 thí nghiệm: bàn hiện vân gỗ thật, đồ vật vẫn nằm đúng trên mặt bàn.
+- Còn lại: chưa commit; người dùng còn tìm mô hình .glb (CC BY hoặc CC0) cho chuột, gà, bướm, heo. Câu hỏi mở: không có.
+
+### 2026-12-09, Claude: hình minh họa SVG có chuyển động cho 8 thẻ trang chủ
+
+- Thêm `js/core/home-art.js` (`Lab.homeArt.expN`: SVG nhiều lớp, chuyển sắc, bóng), nạp trước `app.js`. `js/core/app.js`: thẻ dùng hình SVG nếu có, không thì vẫn dùng emoji cũ. `css/app.css`: thẻ kính mờ (backdrop-filter) và bóng nhiều tầng; nổi lên 8px khi rê chuột; các lớp `a-…` chuyển động nhẹ (cây đung đưa, gà nhún và chớp mắt, chuột rung râu, bướm vỗ cánh, heo vẫy tai…), nhanh hơn khi rê chuột, tắt khi máy bật giảm chuyển động.
+- `node --test "tests/*.test.js"`: 135/135 đạt. Ảnh headless trang chủ (1x và 2x): 8 hình hiện đúng. Chưa xem trên điện thoại.
+- Còn lại: chưa commit. Câu hỏi mở: không có.
+
+### 2026-12-09, Claude: rễ cây và mặt cắt đất chi tiết hơn (beanPot)
+
+- `js/models/plants.js`: rễ cọc cong mềm, thuôn dần (24 đoạn); 14 rễ nhánh cấp 1, mỗi rễ 2 rễ cấp 2, góc và độ cong khác nhau; màu chuyển từ nâu nhạt ở cổ rễ sang trắng kem ở đầu rễ (vertex colors, vẫn nhân với màu từ logic); viền bóng tối dưới mỗi rễ; rễ tơ (LineSegments, nhiều khi khỏe, ít và ngắn khi khô hoặc yếu); 170 hạt đất và sỏi nhỏ che một phần rễ. Quy tắc A/B vẫn lấy từ `Lab.logic.exp1` (len, spread, thick, sparse, wave, color), không đổi logic. `rootMat` và `rootsGroup` vẫn xuất ra như cũ (cabbage.js, sprouts.js dùng).
+- `node --test "tests/*.test.js"`: 135/135 đạt. Ảnh headless exp1/healthy và exp1/dry: rễ chậu khỏe xum xuê, chậu khô rễ ít, mảnh, héo. Chưa chụp riêng cảnh thối rễ (soggy) và lạnh.
+- Còn lại: chưa commit; người dùng sẽ gửi .glb cho các con vật. Câu hỏi mở: không có.
+
+### 2026-12-08, Claude: phông nền ảnh khu vườn thật cho cả 8 thí nghiệm
+
+- Người dùng gửi ảnh vườn (bãi cỏ, hàng rào trắng, cây). Lưu thành `assets/nen-vuon.jpg` (2048x1152, JPEG 82). `tools/make-bg-js.mjs` chép ảnh thành `js/three/bg-garden.js` (base64, khoảng 1,1 MB), nạp ngay sau `lab.js` trong `index.html`.
+- `js/three/mat.js`: `M.tex.gardenPhoto()` vẽ ảnh mờ nhẹ (blur 2px) và ấm nhẹ lên canvas. `js/three/stage.js`: `coverBackground` cắt ảnh kiểu "cover", không méo. `js/three/env.js`: bỏ bầu trời, cây, bụi, đồi, cỏ 3D, hoa và hàng rào 3D; mặt đất 3D thành `ShadowMaterial`, chỉ hiện bóng. Bàn, ánh sáng, bản đồ phản chiếu giữ nguyên. Các kết cấu sky, grass, foliage, bark trong mat.js còn nhưng hiện không dùng.
+- `node --test "tests/*.test.js"`: 135/135 đạt. Ảnh headless Edge `file://`: 8 cảnh như lần trước và exp1/night, đều đúng. Chưa thử trên máy yếu.
+- Còn lại: người dùng sẽ gửi mô hình .glb cho chuột, gà con và bướm (có thể cả heo) để thay mô hình khối. Câu hỏi mở: không có.
+
+### 2026-12-07, Claude: nâng đồ họa chung theo hướng chân thực hơn (cả 8 thí nghiệm)
+
+- Trước đó commit phần Copilot làm (`bd77e0b`); hai tệp `js/all_code.txt` và `js/rat_graphics.txt` (bản chép mã, lỗi phông chữ) để ngoài, chưa commit.
+- `js/three/stage.js`: bản đồ phản chiếu ngoài trời (bầu trời chuyển màu, mặt trời, hàng cây), độ nét tối đa 2x.
+- `js/three/env.js`: ánh sáng mặt trời rõ hướng hơn, bóng đổ mềm (`shadow.radius`), sương xa tạo chiều sâu; cây có thân vỏ sần, cành và tán nhiều cụm lá; bụi cây, đồi xa, khóm cỏ 3D, hoa có cuống, hàng rào cọc nhọn; chân bàn vân gỗ dọc.
+- `js/three/mat.js`: vân lá mịn hơn (256x512), cỏ 1024px, thêm kết cấu tán lá và vỏ cây; `M.std` tự gắn bump map khi `map` có `userData.bumpScale` (gỗ, đất, chậu đất nung, lá, lông chuột).
+- Không sửa mô hình con vật hay logic. `node --test "tests/*.test.js"`: 135/135 đạt. Ảnh headless Edge `file://` cho 1 cảnh mỗi thí nghiệm (exp1 healthy, exp2 placed, exp3 healthy, exp4 placed, exp5 placed, exp6 d14, exp7 pair, exp8 place): hiển thị đúng. Chưa đo tốc độ khung hình trên máy yếu; chế độ nhẹ tự bật khi chậm vẫn giữ nguyên.
+- Còn lại: nếu người dùng muốn, nâng chi tiết từng mô hình (heo, gà con, bướm, hoa cà chua). Câu hỏi mở: không có.
+
 ### 2026-12-07, Copilot: làm mới đồ họa 8 thí nghiệm theo phong cách sách tranh
 
 - `css/app.css`: đồng bộ màu, nút, thẻ, bảng và nhãn theo tông giấy ấm; làm mới trang chủ.

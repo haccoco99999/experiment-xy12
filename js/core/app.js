@@ -34,7 +34,9 @@
           : U.el('button', { class: 'btn btn-ghost', text: 'Sắp có', disabled: true });
         grid.appendChild(U.el('article', { class: 'exp-card ' + c.group + (built ? '' : ' soon') },
           U.el('span', { class: 'exp-num', text: String(c.n) }),
-          U.el('div', { class: 'exp-emoji', text: c.emoji }),
+          Lab.homeArt && Lab.homeArt[c.id]
+            ? U.el('div', { class: 'exp-art', html: Lab.homeArt[c.id] })     // layered SVG picture (js/core/home-art.js)
+            : U.el('div', { class: 'exp-emoji', text: c.emoji }),
           U.el('h3', { class: 'exp-title', text: c.title }),
           U.el('div', { class: 'exp-sub', text: c.sub }),
           btn));

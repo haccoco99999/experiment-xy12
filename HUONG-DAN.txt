@@ -229,6 +229,7 @@ index.html: tệp duy nhất cần mở.
 css: kiểu dáng của trang.
 js: mã chương trình. Thư mục js/content chứa chữ của từng thí nghiệm, js/logic chứa quy tắc, js/models chứa vật thể 3D và js/experiments ghép từng thí nghiệm hoàn chỉnh. Phần dùng chung (giao diện, kéo thả, khung cảnh 3D) nằm trong js/core và js/three.
 vendor: thư viện 3D three.js. Không sửa thư mục này.
+assets: ảnh gốc nen-vuon.jpg, là phông nền khu vườn phía sau bàn thí nghiệm ở cả 8 thí nghiệm. Muốn đổi phông nền, thay ảnh này bằng một ảnh ngang khác cùng tên (rộng khoảng 2048 điểm ảnh), rồi chạy lệnh node tools/make-bg-js.mjs. Lệnh này chép ảnh vào tệp js/three/bg-garden.js để trang vẫn mở được bằng cách nhấp đúp. Thư mục này cũng có ảnh bàn gỗ ban-thi-nghiem.png. Vân gỗ của bàn thí nghiệm ở cả 8 thí nghiệm lấy từ ảnh này: lệnh tools/cat-anh-ban.ps1 cắt ra mặt bàn, cạnh bàn, viền và chân bàn (các tệp ban-*.jpg), rồi lệnh node tools/make-bg-js.mjs chép chúng vào tệp js/three/bg-table.js.
 docs: bản sao tài liệu đặc tả "THÍ NGHIỆM 1909.md".
 SPEC-NOTES.md: các chỗ tài liệu đặc tả mâu thuẫn hoặc còn thiếu, và cách đã xử lý.
 AGENTS.md: quy tắc làm việc chung cho mọi trợ lý AI (Claude, Codex, Antigravity).

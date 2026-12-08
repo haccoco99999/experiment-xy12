@@ -36,7 +36,7 @@
     var r = S.renderer;
     r.outputColorSpace = T.SRGBColorSpace;
     r.toneMapping = T.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.08;
+    r.toneMappingExposure = 1.0;
     r.shadowMap.enabled = true;
     r.shadowMap.type = T.PCFShadowMap;
     r.setClearColor(0x000000, 0);
@@ -61,19 +61,28 @@
     return true;
   };
 
-  /* soft studio-like environment so shiny things (plastic, glass, pots) pick up gentle reflections */
+  /* Outdoor environment for reflections and soft sky light: a sky dome that is bright near the sun and pale at the
+     horizon, a green-brown ground, a ring of dark tree line and a warm sun disc. Shiny things (glass, plastic, wet
+     soil, eyes) pick up a believable garden instead of a flat colour. */
   function buildEnvMap() {
     var env = new T.Scene();
-    var sky = new T.Mesh(new T.SphereGeometry(20, 24, 12), new T.MeshBasicMaterial({ color: 0xcfe8ff, side: T.BackSide }));
-    env.add(sky);
-    var ground = new T.Mesh(new T.CircleGeometry(20, 24), new T.MeshBasicMaterial({ color: 0xb9a98a, side: T.DoubleSide }));
-    ground.rotation.x = -Math.PI / 2; ground.position.y = -3; env.add(ground);
-    var lamp = new T.Mesh(new T.BoxGeometry(9, 0.3, 9), new T.MeshBasicMaterial({ color: 0xfff6e0 }));
-    lamp.position.set(4, 9, 5); env.add(lamp);
-    var lamp2 = new T.Mesh(new T.BoxGeometry(3, 5, 0.3), new T.MeshBasicMaterial({ color: 0xffffff }));
-    lamp2.position.set(-8, 3, 4); env.add(lamp2);
+    var skyGeo = new T.SphereGeometry(20, 48, 24), pos = skyGeo.attributes.position, cols = [], c = new T.Color();
+    var zen = new T.Color(0x6fa6d6), hor = new T.Color(0xe9eee6), gnd = new T.Color(0x6f7a4c);
+    for (var i = 0; i < pos.count; i++) {
+      var y = pos.getY(i) / 20;
+      if (y >= 0) c.copy(hor).lerp(zen, Math.pow(y, 0.55)); else c.copy(hor).lerp(gnd, Math.min(1, -y * 6));
+      cols.push(c.r, c.g, c.b);
+    }
+    skyGeo.setAttribute('color', new T.Float32BufferAttribute(cols, 3));
+    env.add(new T.Mesh(skyGeo, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })));
+    var treeLine = new T.Mesh(new T.CylinderGeometry(18.5, 18.5, 2.2, 48, 1, true), new T.MeshBasicMaterial({ color: 0x4d6a3a, side: T.BackSide }));
+    treeLine.position.y = 0.4; env.add(treeLine);
+    var sunDisc = new T.Mesh(new T.SphereGeometry(1.6, 16, 8), new T.MeshBasicMaterial({ color: new T.Color(0xfff1d6).multiplyScalar(14) }));
+    sunDisc.position.set(9, 15, 10); env.add(sunDisc);
+    var bounce = new T.Mesh(new T.BoxGeometry(10, 0.2, 10), new T.MeshBasicMaterial({ color: new T.Color(0xfff6e6).multiplyScalar(1.6) }));
+    bounce.position.set(-6, 12, -4); env.add(bounce);
     var pm = new T.PMREMGenerator(S.renderer);
-    S.envTex = pm.fromScene(env, 0.03).texture;
+    S.envTex = pm.fromScene(env, 0.02).texture;
     pm.dispose();
     env.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
   }
@@ -104,7 +113,7 @@
     var rc = S.container.getBoundingClientRect();
     var w = Math.max(2, Math.round(rc.width)), h = Math.max(2, Math.round(rc.height));
     S.size.w = w; S.size.h = h;
-    S.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, S.quality === 'high' ? 1.75 : 1));
+    S.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, S.quality === 'high' ? 2 : 1));
     S.renderer.setSize(w, h, false);
     S.canvas.style.width = '100%'; S.canvas.style.height = '100%';
     S.camera.aspect = w / h;
@@ -217,8 +226,21 @@
   }
 
   /* ---------- render ---------- */
+  /* A flat photo backdrop fills the canvas like CSS "background-size: cover": never stretched, cropped at the sides
+     or top/bottom. Kept a little low (anchor 0.42) so the fence line sits behind the table. */
+  function coverBackground(bg) {
+    if (!bg || !bg.isTexture || !bg.userData || !bg.userData.cover) return;
+    var ia = bg.userData.cover, sa = S.size.w / S.size.h;
+    if (bg.userData._sa === sa) return;
+    bg.userData._sa = sa;
+    if (sa > ia) { bg.repeat.set(1, ia / sa); bg.offset.set(0, (1 - ia / sa) * 0.42); }
+    else { bg.repeat.set(sa / ia, 1); bg.offset.set((1 - sa / ia) / 2, 0); }
+    bg.updateMatrix();
+  }
+
   S.render = function (dt) {
     if (!S.ok || !S.scene) return;
+    coverBackground(S.scene.background);
     S.renderer.render(S.scene, S.camera);
     if (S.afterRender) S.afterRender(S.renderer);          // the magnifier lens draws its picture on top (js/three/lens.js)
     if (Lab.labels) Lab.labels.update();
