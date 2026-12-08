@@ -36,9 +36,9 @@
     o = o || {};
     var sex = o.sex || 'male', pose = o.pose || 'stand', ph = Math.random() * 6.28, g = new T.Group(); g.name = 'pig-' + sex;
     var root = new T.Group(); g.add(root);
-    function skin() { return M.std(0xffffff, { map: skinTex(sex), roughness: 0.8 }); }
+    function skin() { return M.fur(0xffffff, { map: skinTex(sex), roughness: 0.8, sheen: 0.6, bumpMap: null, sheenColor: 0xffe4ea }); }   // skin with a fine peach fuzz
     var plain = LOOK[sex === 'female' ? 'female' : sex][0];
-    var bodyMat = skin(), legMat = M.std(plain, { roughness: 0.8 }), headMat = M.std(plain, { roughness: 0.8 }), earMat = M.std(plain, { roughness: 0.8, side: T.DoubleSide });
+    var bodyMat = skin(), legMat = M.fur(plain, { roughness: 0.8, sheen: 0.6, bumpMap: null }), headMat = M.fur(plain, { roughness: 0.8, sheen: 0.6, bumpMap: null }), earMat = M.fur(plain, { roughness: 0.8, sheen: 0.6, bumpMap: null, side: T.DoubleSide });
     var eyeMat = M.std(0x2a1d1d, { roughness: 0.25 }), snoutMat = M.std(0xe58f94, { roughness: 0.6 }), dark = M.std(0x5a3434, { roughness: 0.6 }), hoof = M.std(0x6b5048, { roughness: 0.7 });
 
     var bodyG = new T.Group(); root.add(bodyG);                      // a round barrel of a body

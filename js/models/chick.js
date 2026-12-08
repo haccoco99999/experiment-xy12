@@ -15,7 +15,7 @@
     SPH = SPH || new T.SphereGeometry(1, 20, 14);
     var root = new T.Group(); root.name = 'chick';
     var mats = {
-      body: M.std(COL.body, { roughness: 0.85 }), belly: M.std(COL.belly, { roughness: 0.9 }), wing: M.std(COL.wing, { roughness: 0.85 }), tip: M.std(COL.tip, { roughness: 0.85 }),
+      body: M.fur(COL.body), belly: M.fur(COL.belly, { roughness: 0.92 }), wing: M.fur(COL.wing), tip: M.fur(COL.tip),   // fluffy down
       beak: M.std(0xf29a2e, { roughness: 0.45 }), eye: M.std(0x14110d, { roughness: 0.15 }), cheek: M.std(0xff9fb0, { roughness: 0.9 }), shine: new T.MeshBasicMaterial({ color: 0xffffff })
     };
     function ball(mat, sx, sy, sz, x, y, z, parent) {

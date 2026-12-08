@@ -20,6 +20,7 @@
   var els = {};
 
   function renderHome() {
+    if (Lab.assets && Lab.assets.gardenBg) document.documentElement.style.setProperty('--garden', 'url("' + Lab.assets.gardenBg + '")');
     var wrap = U.el('div', { class: 'home-wrap' });
     wrap.appendChild(U.el('header', { class: 'home-head' },
       U.el('h1', { class: 'home-title', text: 'PHÒNG THÍ NGHIỆM SÂN VƯỜN' }),

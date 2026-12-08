@@ -9,7 +9,7 @@
 
   Mo.rat = function () {
     var g = new T.Group(); g.name = 'rat';
-    var fur = M.std(FUR, { map: M.tex.fur(), roughness: 0.85 }), belly = M.std(0xfffaf0, { roughness: 0.9 }), pink = M.std(PINK, { roughness: 0.6 });
+    var fur = M.fur(FUR, { map: M.tex.fur(), roughness: 0.85 }), belly = M.fur(0xfffaf0, { roughness: 0.9 }), pink = M.std(PINK, { roughness: 0.6 });
     function mesh(geo, mat, x, y, z, parent) { var m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; (parent || g).add(m); return m; }
 
     var bodyG = new T.Group(); g.add(bodyG);                                    // everything that becomes see-through

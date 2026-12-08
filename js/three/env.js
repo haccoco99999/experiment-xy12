@@ -54,15 +54,16 @@
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025; sun.shadow.radius = 5; sun.shadow.blurSamples = 16;
     scene.add(sun); scene.add(sun.target);
     var fill = new T.DirectionalLight(0xcfe0f0, 0.5); fill.position.set(-7, 4, 6); scene.add(fill);
+    var rim = new T.DirectionalLight(0xfff1dc, 0.9); rim.position.set(-3, 6, -9); scene.add(rim);   // back light: a soft bright edge on every object
 
-    var base = { hemi: hemi.intensity, sun: sun.intensity, fill: fill.intensity, env: 0.55, sunColor: sun.color.clone(), hemiSky: hemi.color.clone() };
+    var base = { hemi: hemi.intensity, sun: sun.intensity, fill: fill.intensity, rim: rim.intensity, env: 0.55, sunColor: sun.color.clone(), hemiSky: hemi.color.clone() };
     var tint = new T.Color();
     var env = {
       group: g, table: TABLE, top: top, sun: sun, hemi: hemi, fill: fill, surfaceY: 0,
       /* 1 = bright day … 0 = night. Also used for the day/night flicker during time-lapse. */
       setDay: function (k) {
         k = U.clamp01(k);
-        sun.intensity = base.sun * k; hemi.intensity = base.hemi * (0.28 + 0.72 * k); fill.intensity = base.fill * (0.4 + 0.6 * k);
+        sun.intensity = base.sun * k; rim.intensity = base.rim * k; hemi.intensity = base.hemi * (0.28 + 0.72 * k); fill.intensity = base.fill * (0.4 + 0.6 * k);
         scene.environmentIntensity = base.env * (0.25 + 0.75 * k); scene.backgroundIntensity = 0.16 + 0.84 * k;
         scene.fog.color.setHex(HAZE).multiplyScalar(0.18 + 0.82 * k);
         sun.color.copy(base.sunColor).lerp(new T.Color(0xc98b67), (1 - k) * 0.5);

@@ -192,6 +192,24 @@
   function drawTableApron() { return photoCanvas(1024, 64, '#b98552', [{ key: 'apron', x: 0, y: 0, w: 1024, h: 64 }]); }
   function drawTableLeg() { return photoCanvas(128, 768, '#a8723f', [{ key: 'leg', x: 0, y: 0, w: 128, h: 768 }]); }
 
+  /* Fired clay: fine grain, faint wheel rings and soft tonal patches (grey scale; the material colour gives the terracotta). */
+  function drawTerracotta() {
+    var S = 512, c = mk(S, S), g = c.getContext('2d'), R = U.rng(21);
+    g.fillStyle = '#ececec'; g.fillRect(0, 0, S, S);
+    for (var i = 0; i < 18; i++) {                                  // soft patches where the clay fired lighter or darker
+      var x = R() * S, y = R() * S, rr = 40 + R() * 110, gr = g.createRadialGradient(x, y, 2, x, y, rr);
+      gr.addColorStop(0, R() < 0.5 ? 'rgba(255,255,255,0.35)' : 'rgba(150,150,150,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+    }
+    for (i = 0; i < 46; i++) {                                      // wheel rings (horizontal, as the pot turned)
+      var yy = R() * S; g.strokeStyle = R() < 0.5 ? 'rgba(255,255,255,0.18)' : 'rgba(120,120,120,0.10)'; g.lineWidth = 0.6 + R() * 1.6;
+      g.beginPath(); g.moveTo(0, yy); for (var xx = 0; xx <= S; xx += 32) g.lineTo(xx, yy + Math.sin(xx * 0.02 + i) * 1.2); g.stroke();
+    }
+    noiseSpeckles(g, S, S, R, 2600, ['#ffffff', '#9a9a9a', '#c8c8c8'], 0.4, 1.3, 0.28);    // fine grain
+    noiseSpeckles(g, S, S, R, 90, ['#7d7d7d'], 0.6, 1.4, 0.3);                               // a few small grit pits
+    return tex(c, { repeat: [2, 1] });
+  }
+
   function drawBlob() {
     var c = mk(128, 128), g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
     gr.addColorStop(0, 'rgba(20,14,8,0.55)'); gr.addColorStop(0.55, 'rgba(20,14,8,0.22)'); gr.addColorStop(1, 'rgba(20,14,8,0)');
@@ -365,6 +383,16 @@ function drawFur() {
    o = o || {};
    return new T.MeshPhysicalMaterial(Object.assign({ color: color, roughness: 0.76, metalness: 0.0, envMapIntensity: 0.6 }, o));
  },
+    /* soft fur / skin: a velvet sheen at grazing angles (light catching fine hair) plus tiny fuzz relief */
+    fur: function (color, o) {
+      o = o || {};
+      var base = new T.Color(color);
+      return new T.MeshPhysicalMaterial(Object.assign({
+        color: color, roughness: 0.88, metalness: 0, envMapIntensity: 0.5,
+        sheen: 1, sheenRoughness: 0.55, sheenColor: base.clone().lerp(new T.Color(0xffffff), 0.55),
+        bumpMap: Lab.mat.tex.fur(), bumpScale: 0.7
+      }, o));
+    },
     basic: function (color, o) { return new T.MeshBasicMaterial(Object.assign({ color: color }, o || {})); },
     clearPlastic: function (o) {
       return new T.MeshStandardMaterial(Object.assign({
@@ -392,9 +420,9 @@ function drawFur() {
         t.userData.bump = once('soilBump', function () { return drawGrainBump(57, 2600, 0.6, 2.6); }); t.userData.bumpScale = 2.2; return t;
       }); },
       terracotta: function () { return once('terra', function () {
-        var t = drawNoise(21, '#e9e9e9', 0.5);
+        var t = drawTerracotta();
         t.userData.bump = once('terraBump', function () { var b = drawGrainBump(61, 1800, 0.4, 1.6); b.repeat.set(2, 2); b.wrapS = b.wrapT = T.RepeatWrapping; return b; });
-        t.userData.bumpScale = 0.8; return t;
+        t.userData.bumpScale = 0.5; return t;
       }); },
       plastic: function () { return once('plastic', function () { return drawNoise(33, '#f2f2f2', 0.25); }); },
       condensation: function () { return once('cond', drawCondensation); },
