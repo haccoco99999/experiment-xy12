@@ -41,7 +41,7 @@
     spec.children.forEach(function (o) { o.castShadow = true; });
 
     /* ---- growth ---- */
-    var stemMat = mat(kind === 2 ? 0x9bb35a : 0x8fc460), rootMat = mat(CREAM, { roughness: 0.55 }), leafMat = mat(kind === 3 ? 0x5f9d45 : GREEN, { side: T.DoubleSide, roughness: 0.5 });
+    var stemMat = mat(kind === 2 ? 0x9bb35a : 0x8fc460), rootMat = mat(CREAM, { roughness: 0.55 }), leafMat = M.leafy(mat(kind === 3 ? 0x5f9d45 : GREEN, { side: T.DoubleSide, roughness: 0.5 }));
     function tube(pts, r0, r1, m) {
       var c = new T.CatmullRomCurve3(pts), geo = new T.TubeGeometry(c, Math.max(4, pts.length * 3), r0, 6, false);
       if (r1 != null && r1 !== r0) { var pos = geo.attributes.position, n = Math.max(4, pts.length * 3) + 1, ring = 7; for (var i = 0; i < n; i++) { var k = 1 - (1 - r1 / r0) * (i / (n - 1)), cc = c.getPointAt(i / (n - 1)); for (var j = 0; j < ring; j++) { var idx = i * ring + j; pos.setXYZ(idx, cc.x + (pos.getX(idx) - cc.x) * k, cc.y + (pos.getY(idx) - cc.y) * k, cc.z + (pos.getZ(idx) - cc.z) * k); } } }

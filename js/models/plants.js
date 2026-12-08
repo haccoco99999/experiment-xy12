@@ -220,7 +220,7 @@
     for (var k = 0; k < 5; k++) {
       var yaw = new T.Group(), arm = new T.Group();
       var pet = new T.Mesh(petGeo, stemMat); pet.castShadow = true;
-      var lm = M.std(0xffffff, { map: M.tex.leaf('bean'), color: PAL.green, roughness: 0.55, side: T.DoubleSide });
+      var lm = M.leafy(M.std(0xffffff, { map: M.tex.leaf('bean'), color: PAL.green, roughness: 0.55, side: T.DoubleSide }));
       var blade = new T.Mesh(leafGeo, lm); blade.castShadow = true; blade.receiveShadow = true;
       blade.rotation.y = -Math.PI / 2;
       arm.add(pet, blade); yaw.add(arm); plantG.add(yaw);

@@ -23,7 +23,7 @@
     o = o || {};
     var g = new T.Group(), holder = new T.Group(); g.add(holder); holder.rotation.y = -Math.PI / 2;
     var geo = P.leaf({ length: length, width: length * 0.5, cup: 0.14, tip: 0.2, su: 8, sv: 14 });
-    var mat = M.std(o.color || 0x5aaa44, { map: M.tex.leaf('bean'), roughness: 0.55, side: T.DoubleSide });
+    var mat = M.leafy(M.std(o.color || 0x5aaa44, { map: M.tex.leaf('bean'), roughness: 0.55, side: T.DoubleSide }));
     var W = 128, H = 256, cv, cx, alpha, bites = [], R = U.rng(o.seed || 5);
     if (o.bites) {
       cv = document.createElement('canvas'); cv.width = W; cv.height = H; cx = cv.getContext('2d');

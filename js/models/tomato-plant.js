@@ -41,7 +41,7 @@
     var g = new T.Group(); g.name = 'tomatoPlant';
     var R = U.rng(47);
     var stemMat = M.std(0x5f9c3a, { roughness: 0.7 }), stalkMat = M.std(0x6aa843, { roughness: 0.7 });
-    var leafMats = [M.std(0x3f8f2f, { roughness: 0.62, side: T.DoubleSide }), M.std(0x4c9c37, { roughness: 0.62, side: T.DoubleSide }), M.std(0x58a83f, { roughness: 0.62, side: T.DoubleSide })];
+    var leafMats = [M.leafy(M.std(0x3f8f2f, { roughness: 0.62, side: T.DoubleSide })), M.leafy(M.std(0x4c9c37, { roughness: 0.62, side: T.DoubleSide })), M.leafy(M.std(0x58a83f, { roughness: 0.62, side: T.DoubleSide }))];
     var rootMat = M.std(0xcfb48c, { roughness: 0.9 });
     var BASE = 1.05, TOP = 4.75;
 

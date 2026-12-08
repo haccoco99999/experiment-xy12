@@ -393,6 +393,16 @@ function drawFur() {
         bumpMap: Lab.mat.tex.fur(), bumpScale: 0.7
       }, o));
     },
+    /* Leaves let light through: the back of a leaf glows softly in its own colour (green, yellow or brown,
+       whatever the material colour is now), and the front gets a hint of it. Returns the same material. */
+    leafy: function (m) {
+      m.onBeforeCompile = function (sh) {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * ( gl_FrontFacing ? 0.07 : 0.32 );');
+      };
+      m.customProgramCacheKey = function () { return 'leafy'; };
+      return m;
+    },
     basic: function (color, o) { return new T.MeshBasicMaterial(Object.assign({ color: color }, o || {})); },
     clearPlastic: function (o) {
       return new T.MeshStandardMaterial(Object.assign({
