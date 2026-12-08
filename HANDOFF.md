@@ -43,6 +43,14 @@ A good answer lists all five rules (including the 90% usage rule and Vietnamese 
 
 ## Log (newest first)
 
+### 2026-12-09, Claude: phiên tự động nâng cấp giao diện (người dùng ngủ, không hỏi từng bước)
+
+- Commit `e67a30c`: nền vườn mờ cho trang chủ (`css/app.css`, `js/core/app.js` đặt biến `--garden`); khay, bảng, thanh bước, thanh tiêu đề kiểu kính mờ; đèn viền (`js/three/env.js`); `M.fur` cho gà, chuột, heo; chậu đất nung vẽ lại 512px (`js/three/mat.js`).
+- Commit `c7f572a`: `M.leafy` (lá xuyên sáng) cho lá trong `plants.js`, `hostplant.js`, `tomato-plant.js`, `sprouts.js`.
+- Thêm `BAO-CAO-NANG-CAP-GIAO-DIEN.md` (báo cáo cho người dùng, có danh sách cần kiểm tra bằng mắt).
+- Logic, kéo thả, bước, âm thanh, nội dung: không sửa. `node --test "tests/*.test.js"`: 135/135. Ảnh headless 8 cảnh chính và 15 cảnh sâu: đúng.
+- Chưa kiểm: điện thoại, tốc độ máy yếu, `Lab.app.snapshot()` sau làm lại, chuyển động khi rê chuột (ảnh chụp là tĩnh). Không đọc được usage trong phiên này.
+- Còn lại: gắn mô hình .glb khi người dùng gửi; có thể xóa các vân không dùng trong `mat.js`. Chưa push.
 ### 2026-12-09, Claude: bàn thí nghiệm dùng vân gỗ từ ảnh bàn của người dùng
 
 - Người dùng gửi ảnh bàn gỗ tách nền và muốn thay bàn cũ bằng ảnh phẳng. Đã giải thích và làm cách khác: giữ bàn 3D (camera, vùng thả, bóng vẫn đúng), phủ vân gỗ thật lấy từ ảnh. Ảnh gốc: `assets/ban-thi-nghiem.png`. `tools/cat-anh-ban.ps1` cắt ra `assets/ban-mat.jpg` (mặt bàn, ghép 3 dải như các tấm ván), `ban-canh.jpg`, `ban-vien.jpg`, `ban-chan.jpg`; `tools/make-bg-js.mjs` nhúng chúng vào `js/three/bg-table.js` (nạp sau bg-garden.js).
