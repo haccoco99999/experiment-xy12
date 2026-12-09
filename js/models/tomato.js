@@ -13,6 +13,72 @@
   function rad(d) { return d * Math.PI / 180; }
   function glow(m, hex, k) { m.emissive.setHex(hex); m.emissiveIntensity = k; }
 
+  /* ---------------------------------------------------------------- looks only (no logic): textures and leaf shapes, made once and shared */
+  var TEX = {};
+  function canvasTex(key, w, h, draw, bumpScale) {
+    if (TEX[key]) return TEX[key];
+    var c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h, U.rng(U.hash(key)));
+    var t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.userData.bumpScale = bumpScale;
+    return (TEX[key] = t);
+  }
+  /* a petal: almost white (the material colour makes it yellow, and brown when it wilts), lighter at the tip,
+     with a midrib and fine side veins, like the model in the user's picture */
+  function petalTex() {
+    return canvasTex('tomPetal', 256, 512, function (g, W, H, R) {
+      var gv = g.createLinearGradient(0, H, 0, 0); gv.addColorStop(0, '#e9eccf'); gv.addColorStop(0.25, '#fbf6e6'); gv.addColorStop(1, '#ffffff');
+      g.fillStyle = gv; g.fillRect(0, 0, W, H);
+      var gx = g.createLinearGradient(0, 0, W, 0); gx.addColorStop(0, 'rgba(0,0,0,0.10)'); gx.addColorStop(0.5, 'rgba(0,0,0,0)'); gx.addColorStop(1, 'rgba(0,0,0,0.10)');
+      g.fillStyle = gx; g.fillRect(0, 0, W, H);
+      g.lineCap = 'round';
+      for (var side = -1; side <= 1; side += 2) for (var i = 0; i < 11; i++) {
+        var y0 = H * (0.92 - i * 0.075), x1 = W / 2 + side * W * (0.3 + R() * 0.14), y1 = y0 - H * (0.12 + R() * 0.05);
+        g.strokeStyle = 'rgba(190,150,40,0.28)'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(W / 2, y0); g.quadraticCurveTo(W / 2 + side * W * 0.16, y0 - H * 0.03, x1, y1); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(W / 2, y0 - 2); g.quadraticCurveTo(W / 2 + side * W * 0.16, y0 - H * 0.03 - 2, x1, y1 - 2); g.stroke();
+      }
+      g.strokeStyle = 'rgba(200,160,40,0.22)'; g.lineWidth = 0.7;                 // a fine net between the veins
+      for (var n = 0; n < 240; n++) { var x = R() * W, y = R() * H, a = R() * 6.283, l = 4 + R() * 9; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+      g.strokeStyle = 'rgba(180,140,30,0.4)'; g.lineWidth = 4; g.beginPath(); g.moveTo(W / 2, H); g.lineTo(W / 2, H * 0.06); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(W / 2 - 2, H); g.lineTo(W / 2 - 2, H * 0.06); g.stroke();
+    }, 0.9);
+  }
+  /* an anther: lengthwise grooves (the pollen sacs), almost white so the material colour shows */
+  function antherTex() {
+    return canvasTex('tomAnther', 128, 256, function (g, W, H, R) {
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+      for (var i = 0; i < 8; i++) {
+        var x = (i + 0.5) / 8 * W, gr = g.createLinearGradient(x - W / 16, 0, x + W / 16, 0);
+        gr.addColorStop(0, 'rgba(150,90,0,0.45)'); gr.addColorStop(0.35, 'rgba(255,255,255,0)'); gr.addColorStop(0.65, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(150,90,0,0.45)');
+        g.fillStyle = gr; g.fillRect(x - W / 16, 0, W / 8, H);
+      }
+      for (var n = 0; n < 500; n++) { g.fillStyle = R() < 0.5 ? 'rgba(255,255,255,0.35)' : 'rgba(160,100,0,0.18)'; g.fillRect(R() * W, R() * H, 1.5, 1.5); }
+    }, 1.6);
+  }
+  /* a smooth, slightly mottled skin for the ovary, the style and the stem */
+  function skinTex() {
+    return canvasTex('tomSkin', 256, 256, function (g, W, H, R) {
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+      for (var n = 0; n < 900; n++) { var r = 1 + R() * 4; g.fillStyle = R() < 0.5 ? 'rgba(255,255,230,0.25)' : 'rgba(40,80,0,0.07)'; g.beginPath(); g.arc(R() * W, R() * H, r, 0, 6.283); g.fill(); }
+      for (var i = 0; i < 14; i++) { g.strokeStyle = 'rgba(40,90,0,0.07)'; g.lineWidth = 3; var x = R() * W; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (R() - 0.5) * 20, H); g.stroke(); }
+    }, 0.6);
+  }
+  /* a flat leaf, sepal or petal shape (base at the origin, pointing up +y), bent along its length and cupped across;
+     its UVs run 0..1 over the whole shape so a texture fits it */
+  function bladeGeo(len, wid, bend, cup, tipShape) {
+    var s = new T.Shape(), w = wid / 2;
+    s.moveTo(0, 0);
+    s.bezierCurveTo(w * 0.9, len * 0.08, w * 1.15, len * (tipShape || 0.55), 0, len);
+    s.bezierCurveTo(-w * 1.15, len * (tipShape || 0.55), -w * 0.9, len * 0.08, 0, 0);
+    var geo = new T.ShapeGeometry(s, 16), p = geo.attributes.position, uv = geo.attributes.uv;
+    for (var i = 0; i < p.count; i++) {
+      var x = p.getX(i), y = p.getY(i), t = y / len;
+      uv.setXY(i, 0.5 + x / (wid * 1.1), t);
+      p.setZ(i, -bend * t * t * len - cup * (x * x) / (w * w + 1e-6) * wid * 0.5);
+    }
+    geo.computeVertexNormals(); return geo;
+  }
+
   /* ---------------------------------------------------------------- the flower */
   Mo.tomatoFlower = function () {
     var g = new T.Group(); g.name = 'tomatoFlower';
@@ -28,23 +94,29 @@
     }
 
     /* stand, stem and leaves */
-    var base = new T.Mesh(new T.CylinderGeometry(0.6, 0.66, 0.1, 32), M.std(0xb98a52, { roughness: 0.7 })); base.position.y = 0.05; base.castShadow = true; g.add(base);
-    var stemMat = M.std(GREEN, { roughness: 0.6 });
-    var stem = new T.Mesh(new T.CylinderGeometry(0.05, 0.07, Y0 - 0.25, 12), stemMat); stem.position.y = 0.1 + (Y0 - 0.25) / 2; stem.castShadow = true; g.add(stem);
-    [[-1, 0.55], [1, 0.85]].forEach(function (c) {
-      var leaf = new T.Mesh(P.ellipsoid(0.5, 0.02, 0.2, 16), M.std(0x4f9c3c, { roughness: 0.6, side: T.DoubleSide })); leaf.position.set(c[0] * 0.5, c[1], 0); leaf.rotation.z = c[0] * 0.35; leaf.castShadow = true; g.add(leaf);
+    /* a round wooden stand with a soft bevelled edge (same size as before) */
+    var woodMat = M.std(0xf3cf9c, { map: M.tex.wood(), roughness: 0.5 });
+    var base = new T.Mesh(P.lathe([[0, 0], [0.64, 0], [0.665, 0.012], [0.672, 0.04], [0.665, 0.075], [0.635, 0.097], [0.6, 0.1]], 48), M.std(0xd8a46a, { roughness: 0.55 }));
+    base.castShadow = true; base.receiveShadow = true; g.add(base);
+    var baseTop = new T.Mesh(new T.CircleGeometry(0.605, 48), woodMat); baseTop.rotation.x = -Math.PI / 2; baseTop.position.y = 0.101; baseTop.receiveShadow = true; base.add(baseTop);   // straight grain on top
+    var stemMat = M.std(0x4f9a3a, { roughness: 0.5, map: skinTex() });
+    var stem = new T.Mesh(new T.CylinderGeometry(0.05, 0.07, Y0 - 0.25, 16), stemMat); stem.position.y = 0.1 + (Y0 - 0.25) / 2; stem.castShadow = true; g.add(stem);
+    var leafMat = M.leafy(M.std(0x4c9c3e, { map: M.tex.leaf('bean'), roughness: 0.5, side: T.DoubleSide })), leafGeo = bladeGeo(0.88, 0.32, 0.12, 0.25, 0.4);
+    [[-1, 0.42], [1, 0.72]].forEach(function (c) {                                // two leaves on short stalks, veins showing, tips bending down
+      var leaf = new T.Mesh(leafGeo, leafMat); leaf.position.set(c[0] * 0.05, c[1], 0);
+      leaf.rotation.set(-0.15, 0, -c[0] * 1.05); leaf.castShadow = true; g.add(leaf);
     });
     var shadow = P.blobShadow(1.8, 1.8, 0.5); shadow.position.set(0, 0.006, 0); g.add(shadow);
 
     /* calyx: five long green sepals under the petals */
-    var sepalMat = M.std(GREEN, { roughness: 0.55 }), sepGeo = new T.ConeGeometry(0.075, 0.85, 8); sepGeo.translate(0, 0.425, 0);
+    var sepalMat = M.leafy(M.std(0x4c9a3a, { map: M.tex.leaf('bean'), roughness: 0.5, side: T.DoubleSide })), sepGeo = bladeGeo(0.85, 0.16, 0.05, 0.35, 0.35);
     var up = V3(0, 1, 0), q = new T.Quaternion();
     for (var i = 0; i < 5; i++) {
       var a = rad(PETAL_A[i] + 36), d = V3(Math.cos(a) * Math.sin(1.1), Math.cos(1.1), Math.sin(a) * Math.sin(1.1));
-      shell(sepGeo, sepalMat, g, function (m) { m.position.set(Math.cos(a) * 0.2, Y0 - 0.32, Math.sin(a) * 0.2); m.quaternion.setFromUnitVectors(up, d); });
+      shell(sepGeo, sepalMat, g, function (m) { m.position.set(Math.cos(a) * 0.2, Y0 - 0.32, Math.sin(a) * 0.2); var tx = V3(-Math.sin(a), 0, Math.cos(a)); m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(tx, d, V3().crossVectors(tx, d))); });
     }
     /* ovary with the ovules inside */
-    var ovaryMat = M.std(0x8fcf5a, { roughness: 0.4 }), ovaryGeo = P.ellipsoid(0.4, 0.36, 0.4, 26);
+    var ovaryMat = M.std(0x8fcf5a, { roughness: 0.32, map: skinTex() }), ovaryGeo = P.ellipsoid(0.4, 0.36, 0.4, 26);
     var ovary = shell(ovaryGeo, ovaryMat, g, function (m) { m.position.set(0, Y0 - 0.02, 0); });
     var ovulePos = [], ovules = [], ovG = P.ellipsoid(0.075, 0.095, 0.075, 14);
     [[25, 0.1, 0.2], [115, 0.1, 0.2], [205, 0.1, 0.2], [295, 0.1, 0.2], [70, -0.12, 0.22], [160, -0.12, 0.22], [250, -0.12, 0.22], [340, -0.12, 0.22]].forEach(function (o) {
@@ -53,12 +125,15 @@
     });
     parts.ovary.push(ovaryMat);
     /* corolla: a short yellow tube and five petals bent back */
-    var tubeMat = M.std(0xe8d640, { roughness: 0.55, side: T.DoubleSide });
+    var tubeMat = M.leafy(M.std(0xe3dc52, { roughness: 0.5, side: T.DoubleSide, map: skinTex() }));
     shell(P.lathe([[0.25, Y0 + 0.24], [0.28, Y0 + 0.4], [0.31, Y0 + 0.54]], 28), tubeMat, g);
-    var petalMat = M.std(YELLOW, { roughness: 0.55, side: T.DoubleSide }), pg = new T.ShapeGeometry((function () {
+    var petalMat = M.leafy(M.std(YELLOW, { roughness: 0.5, side: T.DoubleSide, map: petalTex() })), pg = new T.ShapeGeometry((function () {
       var s = new T.Shape(); s.moveTo(0, 0); s.bezierCurveTo(0.26, 0.15, 0.3, 0.75, 0, 1.3); s.bezierCurveTo(-0.3, 0.75, -0.26, 0.15, 0, 0); return s;
-    })(), 12), pp = pg.attributes.position;
-    for (i = 0; i < pp.count; i++) pp.setZ(i, -0.2 * pp.getY(i) * pp.getY(i));
+    })(), 24), pp = pg.attributes.position, puv = pg.attributes.uv;
+    for (i = 0; i < pp.count; i++) {                                              // same outline and bend as before, now a little cupped, with a texture
+      var px = pp.getX(i), py = pp.getY(i); puv.setXY(i, 0.5 + px / 0.62, py / 1.3);
+      pp.setZ(i, -0.2 * py * py - 0.18 * px * px);
+    }
     pg.computeVertexNormals();
     var petals = [], m4 = new T.Matrix4();
     PETAL_A.forEach(function (deg) {
@@ -70,8 +145,8 @@
       pivot.add(solid); pivot.add(ghost); shells.push({ solid: solid, ghost: ghost, mat: petalMat }); petals.push({ holder: holder, pivot: pivot, angle: a });
     });
     /* stamens: filaments and anthers, with pollen grains on the anthers */
-    var filMat = M.std(0xf2e58a, { roughness: 0.5 }), antMat = M.std(0xffb400, { roughness: 0.45 }), pollenMat = M.std(0xffe14d, { roughness: 0.4, emissive: 0xffcf00, emissiveIntensity: 0.2 });
-    var filG = new T.CylinderGeometry(0.02, 0.02, 0.3, 8), antG = new T.CapsuleGeometry(0.058, 0.5, 4, 10), stamens = [], R = U.rng(11);
+    var filMat = M.std(0xf4ecc0, { roughness: 0.4 }), antMat = M.std(0xffb400, { roughness: 0.42, map: antherTex() }), pollenMat = M.std(0xffe14d, { roughness: 0.4, emissive: 0xffcf00, emissiveIntensity: 0.2 });
+    var filG = new T.CylinderGeometry(0.02, 0.02, 0.3, 8), antG = new T.CapsuleGeometry(0.058, 0.5, 8, 24), stamens = [], R = U.rng(11);
     var pollen = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), pollenMat, 90), pm = new T.Matrix4(), pq = new T.Quaternion(), ps = new T.Vector3();
     STAMEN_A.forEach(function (deg, si) {
       var a = rad(deg), cx = Math.cos(a), sz = Math.sin(a);
@@ -86,9 +161,9 @@
     pollen.instanceMatrix.needsUpdate = true; g.add(pollen); pollen.userData.noPick = true;
     parts.anther.push(antMat, pollenMat); parts.stamen.push(filMat, antMat, pollenMat);
     /* pistil: style and stigma */
-    var styleMat = M.std(0xb8dd7a, { roughness: 0.4 }), stigMat = M.std(0xf1f7b8, { roughness: 0.3, emissive: 0xe6ff70, emissiveIntensity: 0.15 });
-    var style = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 1.1, 12), styleMat); style.position.set(0, Y0 + 0.85, 0); style.castShadow = true; g.add(style);
-    var stigma = new T.Mesh(new T.SphereGeometry(0.1, 16, 12), stigMat); stigma.position.set(0, Y0 + 1.44, 0); stigma.castShadow = true; g.add(stigma);
+    var styleMat = M.std(0xb8dd7a, { roughness: 0.35, map: skinTex() }), stigMat = M.std(0xf1f7b8, { roughness: 0.22, emissive: 0xe6ff70, emissiveIntensity: 0.15 });
+    var style = new T.Mesh(new T.CylinderGeometry(0.03, 0.034, 1.1, 16), styleMat); style.position.set(0, Y0 + 0.85, 0); style.castShadow = true; g.add(style);
+    var stigma = new T.Mesh(new T.SphereGeometry(0.1, 28, 20), stigMat); stigma.position.set(0, Y0 + 1.44, 0); stigma.castShadow = true; g.add(stigma);
     parts.style.push(styleMat); parts.stigma.push(stigMat);
     parts.pistil.push(styleMat, stigMat, ovaryMat);
     dim.push(sepalMat, tubeMat, petalMat, filMat, antMat, pollenMat);

@@ -163,8 +163,7 @@
     if (src) {
       var img = new Image();
       img.onload = function () {
-        g.filter = 'blur(2px)'; g.drawImage(img, -6, -6, W + 12, H + 12); g.filter = 'none';
-        g.fillStyle = 'rgba(255,236,200,0.06)'; g.fillRect(0, 0, W, H);       // a touch of warm light
+        g.drawImage(img, 0, 0, W, H);                                         // sharp and true to the photo
         t.needsUpdate = true; if (Lab.loop) Lab.loop.wake();
       };
       img.src = src;

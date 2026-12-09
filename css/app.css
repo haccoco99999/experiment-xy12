@@ -189,6 +189,12 @@ a.btn { display: block; text-align: center; text-decoration: none; line-height: 
 #lab { background: #eee3ca; }
 #stage { position: absolute; inset: 0; }
 .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+body.is-turning, body.is-turning .stage-canvas { cursor: grabbing !important; }
+/* "Đặt lại góc nhìn": a small button under a specimen that has been turned (js/three/turntable.js) */
+.turn-reset { position: fixed; left: 0; top: 0; z-index: 14; transform: translate(-50%, 0); padding: 6px 12px; border: 1px solid rgba(193, 169, 130, .55); border-radius: 999px;
+  background: rgba(255, 250, 240, .95); color: var(--primary); font: inherit; font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; box-shadow: 0 4px 12px rgba(60, 45, 20, .18); }
+.turn-reset:hover { background: #fff; }
+.turn-reset[hidden] { display: none; }
 #hud { position: absolute; inset: 0; pointer-events: none; }
 #hud > * { pointer-events: auto; }
 #hud > #labels, #hud > #zones, #hud > #toasts, #hud > #caption, #hud > .veil { pointer-events: none; }

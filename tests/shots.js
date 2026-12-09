@@ -38,6 +38,12 @@
   async function dragCard(id, to) { var c = document.querySelector('.card[data-id="' + id + '"]'), r = c.getBoundingClientRect(), s = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     ev('pointerdown', s.x, s.y, c, 9); ev('pointermove', s.x + 20, s.y + 20, null, 9); await adv(0.1); ev('pointermove', to.x, to.y, null, 9); await adv(0.1); ev('pointerup', to.x, to.y, null, 9); await adv(0.2); }
   function click(sel) { document.querySelector(sel).click(); }
+  /* press at (x,y) and drag 10 steps of (sx,sy) px, like a student turning a specimen (Lab.turntable) */
+  async function turnDrag(x, y, sx, sy) {
+    var cv = Lab.stage.canvas, o = { bubbles: true, pointerId: 3, button: 0, pointerType: 'mouse', isPrimary: true };
+    function pe(t, px, py, tg) { (tg || document).dispatchEvent(new PointerEvent(t, Object.assign({ clientX: px, clientY: py }, o))); }
+    pe('pointerdown', x, y, cv); for (var i = 1; i <= 10; i++) { pe('pointermove', x + sx * i, y + sy * i); await adv(0.02); } pe('pointerup', x + sx * 10, y + sy * 10); await adv(0.6);
+  }
   var S2 = {
     start: async function () { },
     placed: async function (api) { api.drop('pot', 'bench'); await adv(3.2); },
@@ -124,6 +130,18 @@
     look: async function (api) { await S5.cut(api); for (var i = 0; i < 7; i++) { dots5()[i].click(); await adv(1.4); } await adv(8); },
     ready: async function (api) { await S5.cut(api); for (var i = 0; i < 8; i++) { dots5()[i].click(); await adv(1.4); } await adv(9); },
     pollen: async function (api) { await S5.ready(api); click('.panel-btn'); await adv(2.8); },
+    spin: async function (api) { await S5.placed(api); var X = api.X, c = Lab.stage.project(X.flower.world(new THREE.Vector3(0, X.Y0, 0))); await turnDrag(c.x, c.y, 16, 6); },
+    turned: async function (api) {
+      await S5.placed(api); var X = api.X, c = Lab.stage.project(X.flower.world(new THREE.Vector3(0, X.Y0, 0)));
+      await turnDrag(c.x, c.y, 16, -4);
+      function at(x, y, z) { return Lab.stage.project(X.flower.world(new THREE.Vector3(x, y, z))); }
+      await dragCard('lens', at(0, X.Y0 + 0.6, 0)); await adv(1.2); click('.panel-btn'); await adv(2.8);
+      for (var i = 0; i < 8; i++) { dots5()[i].click(); await adv(1.4); } await adv(9);
+      click('.panel-btn'); await adv(2.8);
+      await dragCard('stick', at(0.2, X.Y0 + 0.9, 0.05)); await adv(4.5);
+      await dragCard('stick', at(0, X.Y0 + 1.46, 0)); await adv(9);
+      var t = X.flower.group.userData.turn || {}; document.title = 'yaw=' + (t.yaw || 0).toFixed(2) + ' step=' + JSON.stringify(api.state().stage || api.state().step || '');
+    },
     loaded: async function (api) { await S5.pollen(api); api.drop('stick', 'anther'); await adv(4.5); },
     fert: async function (api) { await S5.loaded(api); api.drop('stick', 'stigma'); await adv(9); await adv(8); },
     germ: async function (api) {
@@ -364,6 +382,16 @@
     start: async function () { },
     setup: async function (api) { api.drop('potA', 'bench'); api.drop('potB', 'bench'); await adv(2); api.drop('water', 'potB'); await adv(5); },
     bins: async function (api) { await S.setup(api); api.drop('clearBin', 'potB'); await adv(6); },
+    /* turn pot B on the table by dragging it, then drag the real watering-can card onto it */
+    turn: async function (api) {
+      api.drop('potA', 'bench'); api.drop('potB', 'bench'); await adv(2);
+      var b = Lab.stage.project(api.pots.B.group.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.6, 0)));
+      await turnDrag(b.x, b.y, 14, -3);
+      var w = Lab.stage.project(api.pots.B.group.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 1, 0)));
+      await dragCard('water', { x: w.x, y: w.y }); await adv(5);
+      var t = api.pots.B.group.userData.turn || {};
+      document.title = 'yaw=' + (t.yaw || 0).toFixed(2) + ' tilt=' + (t.tilt || 0).toFixed(2) + ' water=' + api.state().B.water + ' cam=' + Lab.stage.camera.position.toArray().map(function (n) { return n.toFixed(2); }).join(',');
+    },
     dark: async function (api) { await S.setup(api); api.drop('blackBin', 'potB'); await adv(6); },
     lag: async function (api) { await S.setup(api); api.drop('gravel', 'potB'); await adv(1.9); },
     run: async function (api, o) {

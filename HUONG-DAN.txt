@@ -56,6 +56,8 @@ Nút "LÀM LẠI THÍ NGHIỆM" nằm ở góc dưới bên phải và dùng đ�
 
 Thanh trên cùng có ba nút: ngôi nhà về trang chủ, dấu hỏi mở hướng dẫn, chiếc loa bật hoặc tắt âm thanh.
 
+Xoay mẫu vật (dùng được ở cả 8 thí nghiệm): bàn thí nghiệm, ảnh vườn và các bảng luôn đứng yên. Mẫu vật đã đặt trên bàn (hoa cà chua, chậu cây, chuồng...) xoay được ngay tại chỗ. Nhấn giữ chuột trái vào mẫu vật rồi kéo, hoặc vuốt bằng một ngón tay trên mẫu vật. Có thể nhấn giữ chuột phải ở bất kỳ đâu trong cảnh 3D rồi kéo, khi đó mẫu vật gần con trỏ nhất sẽ xoay. Kéo sang trái hoặc phải thì mẫu vật xoay tròn đủ một vòng. Kéo lên hoặc xuống thì mẫu vật nghiêng nhẹ, tối đa 20 độ, để nhìn phần trên và bên trong. Bóng tròn dưới chân đế luôn nằm phẳng trên bàn. Kéo dụng cụ từ khay vẫn làm như bình thường, mẫu vật không xoay theo. Các vị trí cần chạm, như chỗ soi kính lúp, bao phấn và đầu nhụy, xoay cùng mẫu vật. Sau khi xoay, dưới mẫu vật hiện nút "Đặt lại góc nhìn" để đưa mẫu vật về hướng chính diện. Nhấp đúp vào mẫu vật cũng được. Mỗi lần mở thí nghiệm hoặc bấm "LÀM LẠI THÍ NGHIỆM", mọi mẫu vật trở về hướng ban đầu.
+
 Cách chơi thí nghiệm 2
 
 Học sinh đặt một chậu cây lên bàn rồi tìm hiểu hai nội dung: trao đổi khí, và trao đổi nước và chất khoáng. Làm nội dung nào trước cũng được.

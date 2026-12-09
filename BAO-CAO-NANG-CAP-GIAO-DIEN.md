@@ -20,7 +20,7 @@ Ngày 07 đến 09/12/2026. Nhánh `feature/tuan-dev`. Người làm: Claude.
 
 ### Chung cho cả 8 thí nghiệm
 
-- **Phông nền:** ảnh khu vườn thật (bãi cỏ, hàng rào trắng, cây), làm mờ nhẹ, tự co giãn vừa màn hình mà không méo. Mặt đất 3D trong suốt, chỉ hiện bóng, nên vật như đứng trên bãi cỏ trong ảnh.
+- **Phông nền:** ảnh khu vườn thật (bãi cỏ, hàng rào trắng, cây), rõ nét và đúng màu như ảnh gốc, tự co giãn vừa màn hình mà không méo. Mặt đất 3D trong suốt, chỉ hiện bóng, nên vật như đứng trên bãi cỏ trong ảnh.
 - **Bàn thí nghiệm:** vẫn là bàn 3D, nhưng phủ vân gỗ thật cắt từ ảnh bàn của bạn (mặt bàn, cạnh, viền, chân). Vùng thả dụng cụ và góc camera giữ nguyên.
 - **Ánh sáng:** nắng có hướng rõ, bóng đổ mềm, thêm đèn viền phía sau để mỗi vật có viền sáng, tách khỏi nền. Đồ vật bóng (thủy tinh, nhựa, mắt) phản chiếu bầu trời ngoài vườn.
 - **Bề mặt:** gỗ, đất, lá, lông có vân sần nhẹ khi gặp ánh sáng. Chậu đất nung vẽ lại mịn, có vòng như chậu làm trên bàn xoay gốm, hết đốm đen to khi nhìn gần.

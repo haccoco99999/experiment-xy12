@@ -9,7 +9,7 @@
 
   function build(scene, opts) {
     opts = opts || {};
-    var g = new T.Group(); g.name = 'env'; scene.add(g);
+    var g = new T.Group(); g.name = 'env'; g.userData.noTurn = true; scene.add(g);      // the table never turns (js/three/turntable.js)
     var groundY = -TABLE.height;
 
     /* backdrop: a real garden photo (lawn, white fence, trees). The 3D ground is invisible and only catches the
@@ -18,7 +18,7 @@
     scene.backgroundIntensity = 1;
     scene.fog = new T.Fog(HAZE, 60, 220);
 
-    var lawn = new T.Mesh(new T.CircleGeometry(60, 48), new T.ShadowMaterial({ color: 0x1c2a12, opacity: 0.32 }));
+    var lawn = new T.Mesh(new T.CircleGeometry(60, 48), new T.ShadowMaterial({ color: 0x1c2a12, opacity: 0.22 }));
     lawn.rotation.x = -Math.PI / 2; lawn.position.y = groundY; lawn.receiveShadow = true; lawn.userData.noPick = true;
     g.add(lawn);
 

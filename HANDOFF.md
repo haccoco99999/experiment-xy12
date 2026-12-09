@@ -43,6 +43,26 @@ A good answer lists all five rules (including the 90% usage rule and Vietnamese 
 
 ## Log (newest first)
 
+### 2026-12-09, Claude: xoay mẫu vật trên bàn (bàn và camera đứng yên)
+
+- Người dùng đổi yêu cầu: bỏ xoay camera, chỉ xoay mẫu vật. Đã xóa bản xoay camera (`orbit.js`, nút trên thanh trên cùng, phần sửa `applyRig`).
+- Mới: `js/three/turntable.js` (nạp sau `lens.js`). Mẫu vật là vật nằm thẳng trong scene, chân ở mặt bàn (|y| ≤ 0.3), không có `userData.noTurn` (bàn trong `env.js` có cờ này). Chuột trái hoặc ngón tay kéo trên mẫu vật, chuột phải kéo ở đâu cũng được (xoay mẫu vật gần nhất). Ngang: `rotation.y` cộng thêm, xoay 360°. Dọc: `rotation.x` nghiêng tối đa 20°. Bóng tròn (`prim.blobShadow`) được giữ phẳng. Có quán tính khi thả. Nút "Đặt lại góc nhìn" (`.turn-reset`, `css/app.css`) hiện dưới mẫu vật vừa xoay; nhấp đúp mẫu vật cũng đặt lại. `stage.js`: `newScene` gọi `Lab.turntable.reset()`, `render` gọi `update()`.
+- Không tranh thao tác: chỉ bắt đầu khi kéo quá 8px, bỏ qua khi `Lab.sceneDrag` hoặc `Lab.drag` đang kéo, hoặc hộp thoại đang mở. Mốc và vùng thả tính qua `localToWorld`/`matrixWorld` nên xoay theo vật.
+- `tests/shots.js`: `exp1:turn` (xoay chậu B rồi kéo thẻ bình tưới thật vào: chậu B "Có nước"), `exp5:spin`, `exp5:turned` (xoay hoa rồi kéo thẻ kính lúp, que lấy phấn thật vào bao phấn và đầu nhụy: tới bước Thụ tinh). `node --test "tests/*.test.js"`: 135/135. `HUONG-DAN.txt` cập nhật.
+- Chưa kiểm: cảm ứng và chuột phải trên máy thật; xoay khi thí nghiệm đang tự chạy hiệu ứng. Khi nghiêng, đế mẫu vật có thể lún nhẹ vào mặt bàn ở mép trước. Chưa commit.
+
+### 2026-12-09, Claude: hoa cà chua (TN 5) đẹp hơn theo ảnh mẫu của người dùng
+
+- Chỉ sửa phần hình trong `js/models/tomato.js` (`Mo.tomatoFlower`): cánh hoa có gân và hơi khum, đài và lá thành phiến lá có gân (lá xuyên sáng), bao phấn có rãnh, bầu nhụy, vòi nhụy, thân có vân da, đế gỗ vát cạnh. Hình trong khay chụp từ chính mô hình nên cũng đổi theo.
+- Không đổi: vị trí các bộ phận, các mốc `at`, các hộp thả `box()`, cách bắt nhấp chuột, các hàm cắt, héo, rụng cánh. Logic, bước, chữ, âm thanh không sửa.
+- `node --test "tests/*.test.js"`: 135/135. Ảnh headless TN 5: đặt hoa, kính lúp, cắt dọc, soi đủ bộ phận, lấy phấn, thụ tinh đều đúng. Chưa commit.
+
+### 2026-12-09, Claude: phông vườn rõ nét như ảnh gốc
+
+- Người dùng muốn sân vườn giống ảnh đã gửi. `js/three/mat.js` `drawGardenPhoto`: bỏ làm mờ 2px và lớp màu ấm, vẽ ảnh nguyên bản. `js/three/env.js`: bóng trên bãi cỏ nhạt hơn (0.32 → 0.22). Trang chủ vẫn để nền mờ cho chữ dễ đọc.
+- Người dùng hỏi về việc tưới chậu A ở TN 1 rồi nói là nhầm; không sửa gì.
+- `node --test "tests/*.test.js"`: 135/135. Ảnh headless 8 thí nghiệm: nền rõ nét. Chưa commit.
+
 ### 2026-12-09, Claude: phiên tự động nâng cấp giao diện (người dùng ngủ, không hỏi từng bước)
 
 - Commit `e67a30c`: nền vườn mờ cho trang chủ (`css/app.css`, `js/core/app.js` đặt biến `--garden`); khay, bảng, thanh bước, thanh tiêu đề kiểu kính mờ; đèn viền (`js/three/env.js`); `M.fur` cho gà, chuột, heo; chậu đất nung vẽ lại 512px (`js/three/mat.js`).

@@ -56,6 +56,7 @@
 
     S.canvas.addEventListener('pointerup', onCanvasPointerUp);
     S.canvas.addEventListener('pointerdown', function (e) { S._down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    if (Lab.turntable) Lab.turntable.attach(S.canvas);
     S.ok = true;
     S.resize();
     return true;
@@ -94,6 +95,7 @@
     sc.environment = S.envTex;
     sc.environmentIntensity = 0.55;
     S.scene = sc;
+    if (Lab.turntable) Lab.turntable.reset();               // every experiment (and every reset) starts with nothing turned
     S.applyRig();
     return sc;
   };
@@ -244,6 +246,7 @@
     S.renderer.render(S.scene, S.camera);
     if (S.afterRender) S.afterRender(S.renderer);          // the magnifier lens draws its picture on top (js/three/lens.js)
     if (Lab.labels) Lab.labels.update();
+    if (Lab.turntable) Lab.turntable.update();
     if (Lab.drag && Lab.drag.updateZones) Lab.drag.updateZones();
   };
 
