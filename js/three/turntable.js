@@ -152,11 +152,13 @@
     },
     /* every frame: keep the button just under the last specimen turned */
     update: function () {
-      if (!btn) return;
+      if (!btn || (!last && btn.hidden)) return;                       // nothing turned: no work at all
       var show = !!last && !!last.parent && last.parent === S.scene && last.visible && turned(last) && !busyElsewhere();
       if (show) {
         var p = S.project(last.getWorldPosition(v));
-        show = !p.behind; btn.style.left = p.x + 'px'; btn.style.top = (p.y + 30) + 'px';
+        show = !p.behind;
+        var tr = 'translate3d(' + p.x.toFixed(1) + 'px,' + (p.y + 30).toFixed(1) + 'px,0) translate(-50%,0)';
+        if (btn._tr !== tr) { btn._tr = tr; btn.style.transform = tr; }
       }
       if (btn.hidden === show) btn.hidden = !show;
     },

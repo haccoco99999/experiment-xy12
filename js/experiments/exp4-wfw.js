@@ -23,7 +23,7 @@
     try {
       await Lab.tween.to(item.position, { y: 0 }, 0.7, { ease: 'outBounce' }).promise;
       Lab.audio.play('ok'); Lab.fx.ringPulse(scene, spot, 0x4caf50, 1.4);
-      if (!(await X.ratGoto(stopPoint(spot, eating ? 1.6 : 1.45), spot))) return false;
+      if (!(await X.ratGoto(stopPoint(spot, eating ? 1.42 : 1.3), spot))) return false;
       if (eating) X.tag(MD.right.food.anim, function () { return rat.world(new T.Vector3(0, 1.4, 1.3)); }, 'arrow', 3800);
       rat.pose.head = 1; rat.pose.chew = eating ? 1 : 0.4;
       var part = item.children.filter(function (c) { return eating ? c.isInstancedMesh : c.geometry && c.geometry.type === 'CircleGeometry'; })[0], y0 = part ? part.position.y : 0;

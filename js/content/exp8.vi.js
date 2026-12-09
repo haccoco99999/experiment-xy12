@@ -53,7 +53,7 @@
           { msg: 'Hợp tử còn rất nhỏ và đang phân chia.', lines: [] },
           { msg: 'Đến Ngày 21, phôi tiếp tục phát triển và làm tổ trong tử cung.', lines: ['Phôi bám vào niêm mạc tử cung.'] },
           { msg: 'Đến Ngày 28, phôi tiếp tục phát triển trong tử cung.', lines: [] },
-          { msg: 'Đến khoảng Ngày 35, phôi đã phát triển rõ hơn.', lines: ['Khi dùng kính phóng đại, em sẽ thấy hình ảnh hợp tử phát triển thành phôi lớn dần.'] }
+          { msg: 'Đến khoảng Ngày 35, phôi đã phát triển rõ hơn.', lines: ['Hợp tử đã phát triển thành phôi lớn dần.'] }
         ],
         fetus: [
           { msg: 'Thai còn nhỏ, hình dáng heo con bắt đầu rõ hơn.', lines: ['Giai đoạn giữa thai kỳ: Ngày 36–85.'] },
@@ -200,8 +200,7 @@
       help: [
         'Kéo heo đực và heo cái từ khay bên trái lên bàn quan sát, rồi bấm BẮT ĐẦU QUAN SÁT. Nhấp vào từng con heo để xác định heo đực và heo cái.',
         'Nhấp vào tinh trùng và trứng, rồi kéo tinh trùng vào khu vực heo đực, kéo trứng vào khu vực heo cái. Ở giai đoạn thụ tinh, kéo một tinh trùng đến gần trứng.',
-        'Kéo kính phóng đại đến hợp tử, phôi, thai và heo con để quan sát. Kính chỉ dùng để nhìn, không làm đổi thí nghiệm.',
-        'Ở các thanh thời gian, nhấp hoặc kéo đến mốc tiếp theo. Mốc chưa mở thì bị khóa. Sau mỗi giai đoạn, bấm TIẾP TỤC.',
+        'Sau khi thụ tinh, thời gian tự chạy từ hợp tử, phôi, thai đến heo con và heo trưởng thành. Em chỉ cần quan sát.',
         'Cuối cùng kéo 8 thẻ vào đúng thứ tự. Bấm LÀM LẠI THÍ NGHIỆM bất cứ lúc nào để chơi lại từ đầu.'
       ],
       busy: 'Em chờ một chút nhé.',
@@ -218,6 +217,8 @@
       kittenFirst: 'Hãy nhấp vào heo con trước, rồi dùng kính.',
       lensOn: 'Kính phóng đại đang cho em nhìn gần hơn. Nhấp vào kính để cất đi.',
       next: '▶ TIẾP TỤC',
+      /* 2026-12-09: from the zygote to the adult pig the story runs by itself */
+      watchTask: 'Hãy quan sát. Thời gian tự chạy, em không cần bấm gì.',
       infoTitle: 'THÔNG TIN QUAN SÁT',
       timeTitle: 'THANH THỜI GIAN',
       stageTitle: 'GIAI ĐOẠN',

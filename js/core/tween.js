@@ -92,6 +92,7 @@
     if (!busy && elapsed < 30) { raf = requestAnimationFrame(frame); return; } // ambient-only: ~30 fps
     last = now;
     var dt = Math.min(0.05, elapsed / 1000);
+    loop.idleFrame = !busy;                                  // only idle motions this frame (js/three/stage.js uses it for shadows)
     tween._update(dt);
     for (var i = 0; i < tickers.length; i++) tickers[i].fn(dt, now / 1000);
     if (loop.render) loop.render(dt);
@@ -110,6 +111,7 @@
     render: null,      // set by Lab.stage
     onSlow: null,      // set by Lab.stage (switches to "light mode")
     keepAlive: 0,
+    idleFrame: false,
     wake: function () {
       needsRender = true;
       if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); }

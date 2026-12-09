@@ -64,7 +64,7 @@
   function reviewLines(i) {
     var R = MD.right, I = MD.markInfo, marks = function (tl) { return I[tl].map(function (m) { return MD.marks[tl][I[tl].indexOf(m)] + ': ' + m.msg; }); };
     return [[R.intro, R.maleId, R.femaleId], [MD.labels.sperm + ': ' + R.spermInfo, MD.labels.egg + ': ' + R.eggInfo], [R.fertilized], [R.zygote], marks('embryo'), marks('fetus'),
-      [R.kittenBorn, R.kittenLens].concat(MD.newborn), marks('growth'), marks('adult').concat([R.adultAll])][i];
+      [R.kittenBorn].concat(MD.newborn), marks('growth'), marks('adult').concat([R.adultAll])][i];
   }
   X.reviewRender = function (stack) {
     var list = X.review === 'list';

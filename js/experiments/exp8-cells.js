@@ -1,12 +1,12 @@
 /* Experiment 8, first half of the story (md sections VIII–XIV): put the male and the female cat on the table, start, click the right cat, then the picture changes to the
-   "inside" backdrop: click the sperm and the egg and drag each to the right cat's area, drag one sperm to the big egg (fertilization), and look at the zygote with the glass. */
+   "inside" backdrop: click the sperm and the egg and drag each to the right cat's area, drag one sperm to the big egg (fertilization); the zygote is shown and,
+   since 2026-12-09, the story goes on to the embryo by itself (no magnifier, no click). */
 (Lab.exp8mods = Lab.exp8mods || []).push(function (X) {
   'use strict';
   var T = X.T, L = X.L, MD = X.MD, APP = X.APP, UI = X.UI, state = X.state, V = X.V, Mo = X.Mo, PH = X.PH;
   var SPOT = { male: V(-1.9, 0, 0.6), female: V(1.9, 0, 0.6) }, YAW = { male: -0.9, female: -2.24 };           // on the table, facing each other and the student
   var cats = {}, rings = {}, tags = {}, show = {}, cell = { sperms: [], egg: null, items: [], areas: [] };
   var EGG_HOME = V(0.7, 1.15, 0), AREA = { male: V(-3.0, 2.1, 0.3), female: V(3.0, 2.1, 0.3) };
-  function boxAt(p, r) { return new T.Box3(V(p.x - r, p.y - r, p.z - r), V(p.x + r, p.y + r, p.z + r)); }
 
   X.ticks.push(function (dt, time) {
     Object.keys(cats).forEach(function (k) { if (cats[k].group.visible) cats[k].update(time); });
@@ -47,11 +47,6 @@
   X.showCatInfo = function (sex) {
     var I = MD.info; X.setInfo({ title: MD.tools[sex], rows: [I.species, [I.sex[0], I.sex[sex === 'male' ? 1 : 2]], I.stage, I.health] });
   };
-  X.targets.male = function () { return cats.male && cats.male.group.visible ? boxAt(cats.male.group.position.clone().add(V(0, 0.7, 0)), 1.0) : show.male && show.male.group.visible ? boxAt(show.male.group.position.clone().add(V(0, 0.7, 0)), 1.0) : null; };
-  X.targets.female = function () { return cats.female && cats.female.group.visible ? boxAt(cats.female.group.position.clone().add(V(0, 0.7, 0)), 1.0) : show.female && show.female.group.visible ? boxAt(show.female.group.position.clone().add(V(0, 0.7, 0)), 1.0) : null; };
-  X.lensPoint.male = function () { var c = (cats.male && cats.male.group.visible ? cats.male : show.male).group; return c.position.clone().add(V(0, 0.75, 0)); };
-  X.lensPoint.female = function () { var c = (cats.female && cats.female.group.visible ? cats.female : show.female).group; return c.position.clone().add(V(0, 0.75, 0)); };
-  X.lensSize.male = X.lensSize.female = 2.4;
 
   /* ---------------- phase 1: identify (md 11) ---------------- */
   X.enter[PH.identify] = function () {
@@ -120,19 +115,9 @@
     if (what === 'sperm') cell.sperms.forEach(function (s) { if (s !== sp && s.mode === 'swim') { s.mode = 'gone'; X.tween(0.9, function (k) { s.group.scale.setScalar(1.1 * (1 - k) + 0.001); }).then(function () { s.group.visible = false; }); } });
     X.refresh(); return { ok: true };
   }
-  X.targets.sperm = function () { var s = cell.sperms.filter(function (q) { return q.group.visible && q.mode !== 'gone'; })[0]; return s && state.phase <= PH.cells ? boxAt(s.group.position, 0.8) : null; };
-  X.lensPoint.sperm = function () { var s = cell.sperms.filter(function (q) { return q.group.visible; })[0]; return s.group.position.clone(); };
-  X.lensSize.sperm = 1.6;
-  X.targets.egg = function () { return cell.egg && state.phase >= PH.cells && state.phase < PH.zygote ? boxAt(cell.egg.group.position, 1.2 * cell.egg.group.scale.x) : null; };
-  X.lensPoint.egg = function () { return cell.egg.group.position.clone(); }; X.lensSize.egg = 2.6;
   X.clicks.push(function (hit) {
     var id = hit && hit.id;
     if (state.phase === PH.fertilize && id === 'egg') { var c = L.clickEgg(state); if (c.msg) { X.toast(X.msgFor(c.msg), { type: 'info', ms: 5200 }); Lab.audio.play('click'); } return true; }
-    if (state.phase === PH.zygote && id === 'egg') {
-      if (!state.zygoteObserved) { X.toast(MD.msg.zygoteLensTask, { type: 'info', ms: 5200 }); return true; }
-      if (L.applyZygoteClick(state)) { Lab.audio.play('ok'); Lab.fx.sparkles(X.scene, cell.egg.group.position.clone(), 0xffe066, 10); X.refresh(); }
-      return true;
-    }
     return false;
   });
 
@@ -173,9 +158,9 @@
   }
 
   /* ---------------- phase 4: the zygote (md 14) ---------------- */
-  X.enter[PH.zygote] = function () { X.toast(MD.right.zygote, { type: 'info', ms: 6500 }); X.setInfo({ title: MD.steps[3], msg: MD.right.zygote }); };
-  X.targets.zygote = function () { return cell.egg && state.phase === PH.zygote ? boxAt(cell.egg.group.position, 1.6) : null; };
-  X.lensPoint.zygote = function () { return cell.egg.group.position.clone(); }; X.lensSize.zygote = 2.8;
-  X.lensHooks.zygote = function () { cell.egg.setGlow(1); Lab.fx.sparkles(X.scene, cell.egg.group.position.clone(), 0xffe066, 12); Lab.audio.play('ok'); X.toast(MD.right.zygote, { type: 'ok', ms: 6000 }); X.setInfo({ title: MD.steps[3], msg: MD.right.zygote }); };
+  X.enter[PH.zygote] = function () {                                // the zygote glows for a moment, then it starts to divide (the embryo phase)
+    cell.egg.setGlow(1); Lab.fx.sparkles(X.scene, cell.egg.group.position.clone(), 0xffe066, 12);
+    X.setInfo({ title: MD.steps[3], msg: MD.right.zygote }); X.autoNext(3.2);
+  };
   X.zygote = function () { return cell.egg; };
 });

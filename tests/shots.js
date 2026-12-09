@@ -13,6 +13,9 @@
     start: async function () { },
     cages: async function (api) { api.drop('cage1', 'bench'); api.drop('cage2', 'bench'); await adv(3); },
     setup: async function (api) { await S3.cages(api); api.drop('chickA', 'cage1'); api.drop('chickB', 'cage2'); await adv(2.5); },
+    /* a close look at chick B and at the lit lamp of cage 1 (looks only) */
+    closeB: async function (api) { await S3.setup(api); await adv(2); var p = api.chicks.B.group.getWorldPosition(new THREE.Vector3()); Lab.stage.shot({ tx: p.x, ty: p.y + 0.5, tz: p.z, dist: 3.2, yaw: 0.5, pitch: 0.18 }); await adv(0.3); },
+    closeA: async function (api) { await S3.setup(api); await adv(2); var p = api.chicks.A.group.getWorldPosition(new THREE.Vector3()); Lab.stage.shot({ tx: p.x + 0.3, ty: p.y + 0.8, tz: p.z, dist: 5.5, yaw: -0.2, pitch: 0.25 }); await adv(0.3); },
     run: async function (api, o) {
       await S3.setup(api);
       for (var i = 0; i < (o.tools || []).length; i++) { api.drop(o.tools[i], 'cage2'); await adv(2.4); }
@@ -76,12 +79,18 @@
   var S4 = {
     start: async function () { },
     placed: async function (api) { api.drop('mouse', 'bench'); await adv(3); },
+    ratClose: async function (api) {     /* a close look at the rat model (model check); URL: yaw, pitch, dist, xray */
+      await S4.placed(api); await adv(1);
+      var q = new URLSearchParams(location.search), p = api.X.rat.group.position;
+      if (q.get('xray')) api.X.rat.setXray(1);
+      Lab.stage.shot({ tx: p.x, ty: p.y + 0.45, tz: p.z, dist: +(q.get('dist') || 4), yaw: +(q.get('yaw') || 0.6), pitch: +(q.get('pitch') || 0.25) }, 0); await adv(0.6);
+    },
     info: async function (api) { await S4.placed(api); var p = Lab.stage.project(api.X.rat.world(new THREE.Vector3(0, 0.5, 0))); ev('pointerdown', p.x, p.y, Lab.stage.canvas); ev('pointerup', p.x, p.y, Lab.stage.canvas); await adv(0.6); },
     air: async function (api) {
       await S4.placed(api); click('.topic-btn[data-topic=air]'); await adv(2.6);
       if (api.X.rat.xray !== 0) throw new Error('the rat should keep its usual appearance during gas exchange');
       var text = document.querySelector('#panel').textContent;
-      if (text.includes('Khí ô-xi -> Chuột -> Khí các-bô- níc.') || text.includes('O₂ VÀO') || text.includes('CO₂ RA')) throw new Error('the gas results card should stay hidden before both gases are exchanged');
+      if (text.includes('Khí ô-xi -> Chuột -> Khí các-bô-níc.') || text.includes('O₂ VÀO') || text.includes('CO₂ RA')) throw new Error('the gas results card should stay hidden before both gases are exchanged');
     },
     airGo: async function (api) {
       var X = api.X;
@@ -89,13 +98,13 @@
       await S4.air(api);
       await dragMol(mols('o2')[0], body()); await adv(4.5);
       var text = document.querySelector('#panel').textContent;
-      if (text.includes('Khí ô-xi -> Chuột -> Khí các-bô- níc.') || text.includes('O₂ VÀO') || text.includes('CO₂ RA')) throw new Error('the gas results card should stay hidden after O₂ enters and before CO₂ leaves');
+      if (text.includes('Khí ô-xi -> Chuột -> Khí các-bô-níc.') || text.includes('O₂ VÀO') || text.includes('CO₂ RA')) throw new Error('the gas results card should stay hidden after O₂ enters and before CO₂ leaves');
       var lungSpot = Lab.stage.project(X.rat.world(new THREE.Vector3(0, 0.7, 0)));
       var lung = mols('co2').sort(function (a, b) { return Math.hypot(a.x - lungSpot.x, a.y - lungSpot.y) - Math.hypot(b.x - lungSpot.x, b.y - lungSpot.y); })[0];
       if (!lung || Math.hypot(lung.x - lungSpot.x, lung.y - lungSpot.y) > 60) throw new Error('the CO₂ molecule should appear at the lungs after O₂ enters');
       await dragMol(lung, { x: Lab.stage.insets.l + 60, y: Lab.stage.insets.t + 190 }); await adv(4.5);
       text = document.querySelector('#panel').textContent;
-      if (!text.includes('O₂ VÀO ✓') || !text.includes('CO₂ RA ✓') || !text.includes('Khí ô-xi -> Chuột -> Khí các-bô- níc.')) throw new Error('the gas results card should appear after CO₂ leaves');
+      if (!text.includes('O₂ VÀO ✓') || !text.includes('CO₂ RA ✓') || !text.includes('Khí ô-xi -> Chuột -> Khí các-bô-níc.')) throw new Error('the gas results card should appear after CO₂ leaves');
     },
     food: async function (api) { await S4.placed(api); click('.topic-btn[data-topic=wfw]'); await adv(1.5); api.drop('food', 'near'); await adv(4.2); },
     water: async function (api) { await S4.food(api); await adv(2.2); api.drop('water', 'near'); await adv(3.6); },
@@ -186,6 +195,19 @@
     d4: async function (api) { await S6.water(api); click('.panel-btn'); await adv(9); },
     d14: async function (api) { await S6.water(api); click('.panel-btn'); await adv(20); },
     zoom: async function (api) { await S6.d14(api); api.X.lapse.tapPot(1); await adv(1.6); },
+    /* the four plants at any growth point (model check). URL: life = 0 … 2, pot = 0 … 3 for a close look (none = the whole table) */
+    lifeAt: async function (api) {
+      await S6.water(api); var q = new URLSearchParams(location.search), t = +(q.get('life') || 0), pot = q.get('pot');
+      api.X.pots.forEach(function (p) { if (p) { p.showSample(true); p.setLife(t); } });
+      Lab.stage.shot(pot == null ? api.X.SHOTS.table : api.X.SHOTS.pot(+pot), 0); await adv(0.8);
+    },
+    strip: async function (api) {    /* model check: one plant (kind=0..3) at four stages side by side, like a row of the user's reference picture */
+      await S6.water(api); var q = new URLSearchParams(location.search), kind = +(q.get('kind') || 0), ts = (q.get('ts') || '0,0.4,0.78,1').split(',').map(Number);
+      var y = api.X.pots[0].group.position.y; api.X.pots.forEach(function (p) { if (p) p.group.visible = false; });
+      ts.forEach(function (t, j) { var p = Lab.models.sproutPot(kind); p.group.position.set((j - (ts.length - 1) / 2) * 2, y, api.X.PZ); p.showSample(true); p.setLife(t); api.X.scene.add(p.group); });
+      Lab.stage.shot({ cx: 0, cy: y + 1.0, cz: api.X.PZ, w: 2 * ts.length + 0.2, h: 2.4, pitch: 0.2, fov: 34 }, 0); await adv(0.8);
+    },
+    zoomPotato: async function (api) { await S6.d14(api); api.X.lapse.tapPot(2); await adv(1.6); },
     classify: async function (api) { await S6.d14(api); for (var i = 0; i < 4; i++) { api.drop('c' + i, 'pot' + i); await adv(0.8); } await adv(2); },
     finale: async function (api) { await S6.classify(api); click('.panel-btn'); await adv(12); document.getElementById('caption').innerHTML = ''; document.getElementById('toasts').innerHTML = ''; },
     /* only pots 1 and 4 (1 to 4 pots since 2026-11-15); pot 2 is placed but gets no sample, so it does not grow */
@@ -243,6 +265,13 @@
       api.drop('male', 'garden'); await until('male placed', function () { return api.state().malePlaced && !api.X.busy; }, 30);
       api.drop('female', 'garden'); await until('pair on the branch', function () { return api.state().femalePlaced && !api.X.busy && Lab.sceneDrag.count() > 0; }, 40);
     },
+    /* the two butterflies joined back to back on the branch (the fertilization screen is not open yet) */
+    mating: async function (api) {
+      await S7.pair(api);
+      var m = api.X.bf[0].group, f = api.X.bf[1].group;
+      await dragMol(at(m), world(f.position.x - 0.25, f.position.y, f.position.z));
+      await until('back to back', function () { return api.X.bf[0].mode === 'hold'; }, 30); await adv(1.0);
+    },
     mated: async function (api) {
       await S7.pair(api);
       var m = api.X.bf[0].group, f = api.X.bf[1].group;
@@ -265,19 +294,25 @@
       await until('three moults and the pupa', function () { return api.state().pupaFormed && !api.X.busy && !api.X.growing; }, 180);
       api.drop('lens', 'pupa'); await until('pupa under the glass', function () { return api.state().pupaObserved; }, 20);
     },
+    /* since 2026-12-09 there is no 3D cut: the pupa is whole and the emergence button is there */
     cut: async function (api) {
-      await S7.pupa(api); await pressPanel(api, '3D cut');
-      await until('the cut is open', function () { return api.state().cutaway && !api.X.busy; }, 30);
-      var dots = Array.prototype.slice.call(document.querySelectorAll('.tag3d.hot'));
-      for (var i = 0; i < dots.length; i++) { dots[i].click(); await adv(1.4); }
-      await until('the four parts', function () { return api.state().cutawayObserved; }, 20);
+      await S7.pupa(api);
+      await until('the emergence button', function () { return api.state().cutawayObserved && panelBtn(); }, 20);
+    },
+    /* the case has turned dark, just before it splits */
+    dark: async function (api) {
+      await S7.cut(api); await pressPanel(api, 'emerge'); await adv(5.0);
+    },
+    /* the new butterfly hangs below the empty case with its wings folded together (before it flies to the flower) */
+    emerging: async function (api) {
+      await S7.cut(api); await pressPanel(api, 'emerge');
+      await until('the new butterfly spreads its wings', function () { var b = api.X.bf[api.X.bf.length - 1]; return b && b.mode === 'hold' && b.size > 0.99; }, 180);
     },
     adult: async function (api) { await S7.cut(api); await pressPanel(api, 'emerge'); await until('the new butterfly', function () { return api.state().adult && !api.X.busy; }, 180); },
     /* since 2026-11-15 the magnifier and the four dots are optional: the same story without them, ending at the flower */
     quick: async function (api) {
       await S7.laid(api); await pressPanel(api, 'hatch'); await until('the caterpillar', function () { return api.state().larvaAppeared && !api.X.busy; }, 90);
       api.drop('leaf', 'larva'); await until('three moults and the pupa', function () { return api.state().pupaFormed && !api.X.busy && !api.X.growing; }, 240);
-      await pressPanel(api, '3D cut'); await until('the cut is shown', function () { return api.state().cutawayObserved && !api.X.busy; }, 30);
       await pressPanel(api, 'emerge'); await until('the new butterfly at the flower', function () { return api.state().adult && !api.X.busy; }, 180);
     },
     finale: async function (api) {
@@ -309,6 +344,14 @@
       api.drop('female', 'table'); await until('female cat', function () { return api.state().femalePlaced && !api.X.busy; }, 30);
       await pressPanel(api, 'start'); await until('phase identify', function () { return api.state().phase === 1 && !api.X.busy; }, 30);
     },
+    pigClose: async function (api) {     /* a close look at the two adult pigs (model check) */
+      await S8.place(api); await adv(1.5);
+      var q = new URLSearchParams(location.search), who = q.get('pig') || 'male', pg = null;
+      Lab.stage.scene.traverse(function (o) { if (o.name === 'pig-' + who && !pg) pg = o; });
+      var p = new THREE.Vector3(); pg.getWorldPosition(p);
+      Lab.stage.shot({ tx: p.x, ty: p.y + 0.35, tz: p.z, dist: +(q.get('dist') || 2.6), yaw: +(q.get('yaw') || 0), pitch: +(q.get('pitch') || 0.15) }, 0); await adv(0.5);
+      document.querySelectorAll('.stage-title,.fx-title,.big-title').forEach(function (e) { e.style.display = 'none'; });
+    },
     identify: async function (api) {
       await S8.place(api);
       await tapPick('male'); await tapPick('female');
@@ -330,45 +373,39 @@
       await until('fertilized', function () { return api.state().fertilized; }, 40);
       await until('the zygote phase', function () { return api.state().phase >= 4 && !api.X.busy; }, 60);
     },
+    /* since 2026-12-09 everything from the zygote to the adult runs by itself (no magnifier, no clicks): each scenario waits for its stage */
     zygote: async function (api) {
       await S8.fert(api);
-      api.drop('lens', 'zygote'); await until('zygote under the glass', function () { return api.state().zygoteObserved && !api.X.busy; }, 30);
-      api.X.closeLens(); await tapPick('egg');                        // the zygote is the egg after the fertilization
-      await until('zygote clicked', function () { return api.state().zygoteClicked; }, 30);
-      await nextPhase(api, 5);
+      if (document.querySelector('.card[data-id="lens"]')) throw new Error('the magnifier should not be in the tray any more');
+      await until('the zygote glows', function () { return api.state().phase === 4; }, 30); await adv(1.5);
     },
     embryo: async function (api) {
-      await S8.zygote(api); await marks(api, 'embryo', Lab.logic.exp8.TL.embryo);
-      api.drop('lens', 'embryo');
-      if (!api.X.busy || api.X.embryo.t > 0.01 || !Lab.lens.active()) throw new Error('the magnifier should replay embryo development from the zygote');
-      await until('embryo grows under the glass', function () { return api.state().embryoObserved && api.X.embryo.t > 2.99 && !api.X.busy; }, 60);
-      api.X.closeLens(); await nextPhase(api, 6);
+      await S8.fert(api);
+      await until('embryo at day 35', function () { return api.state().phase === 5 && api.state().tl.embryo[3] && api.X.embryo && api.X.embryo.t > 2.99; }, 90);
     },
     fetus: async function (api) {
-      await S8.embryo(api); await marks(api, 'fetus', Lab.logic.exp8.TL.fetus);
+      await S8.embryo(api);
+      await until('fetus near birth', function () { return api.state().phase === 6 && api.state().tl.fetus[3] && !api.X.tl.busy; }, 90);
       var hasPartPick = false;
       api.X.fetus.group.traverse(function (o) { if (o.userData.pick) hasPartPick = true; });
       if (hasPartPick) throw new Error('the fetus still exposes clickable body parts');
-      api.drop('lens', 'fetus'); await until('fetus under the glass', function () { return api.state().fetusObserved && !api.X.busy; }, 30);
-      api.X.closeLens(); await nextPhase(api, 7);
     },
     kitten: async function (api) {
       await S8.fetus(api);
-      await until('the newborn kitten', function () { return !!found('kitten') && !api.X.busy; }, 60);
+      await until('the newborn piglet', function () { return api.state().born && !api.X.busy; }, 90);
       if (!api.X.born.kit() || !api.X.born.kit().group.visible || api.X.born.mother) throw new Error('newborn stage should show only the piglet');
-      await tapPick('kitten'); await until('kitten clicked', function () { return api.state().kittenClicked && !api.X.busy; }, 30);
-      api.drop('lens', 'kitten'); await until('kitten under the glass', function () { return api.state().kittenObserved && !api.X.busy; }, 30);
-      api.X.closeLens(); await nextPhase(api, 8);
     },
     growth: async function (api) {
-      await S8.kitten(api); await marks(api, 'growth', 4);
-      await until('one piglet remains', function () { return !!api.X.born.kit() && api.X.born.kit().group.visible && !api.X.busy; }, 60);
+      await S8.kitten(api);
       var piglet = api.X.born.kit();
-      if (!piglet || api.X.born.mother || found('kitten0') || found('kitten1') || found('kitten2')) throw new Error('growth stage should show one piglet and no mother');
-      await nextPhase(api, 9);
-      if (api.X.born.kit() !== piglet) throw new Error('adult stage did not keep the same pig model');
+      await until('two months old', function () { return api.state().phase === 8 && api.state().tl.growth[3] && !api.X.tl.busy; }, 120);
+      if (api.X.born.kit() !== piglet || found('kitten0')) throw new Error('growth stage should show the same single piglet');
     },
-    adultCat: async function (api) { await S8.growth(api); await marks(api, 'adult', 3); await nextPhase(api, 10); },
+    adultCat: async function (api) {
+      await S8.growth(api); var pig = api.X.born.kit();
+      await until('the sorting starts by itself', function () { return api.state().phase === 10 && !api.X.busy; }, 120);
+      if (api.X.born.kit() !== pig) throw new Error('adult stage did not keep the same pig model');
+    },
     finale: async function (api) {
       await S8.adultCat(api);
       for (var i = 0; i < 8; i++) { api.drop('c' + i, 'slot' + i); await adv(1.2); }
@@ -414,6 +451,7 @@
     var api = Lab.app.current && Lab.app.current.inst && Lab.app.current.inst.api;
     var list = exp === 'exp8' ? S8 : exp === 'exp7' ? S7 : exp === 'exp6' ? S6 : exp === 'exp5' ? S5 : exp === 'exp4' ? S4 : exp === 'exp3' ? S3 : exp === 'exp2' ? S2 : S;
     try { if (list[scenario]) await list[scenario](api, {}); } catch (e) { console.error(e); document.title = 'ERROR ' + e.message; }
+    if (q.get('cam')) { var cv = q.get('cam').split(',').map(Number); Lab.stage.shot({ tx: cv[0], ty: cv[1], tz: cv[2], dist: cv[3], yaw: cv[4] || 0, pitch: cv[5] || 0.2 }, 0); await adv(0.3); }   // close look: cam=tx,ty,tz,dist,yaw,pitch
     await adv(0.1);
     document.body.dataset.ready = '1';
   }

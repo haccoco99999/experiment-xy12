@@ -1,7 +1,8 @@
 /* Experiment 8 – pure logic (no 3D, no DOM): reproduction and life cycle of the pig, based on the cat md.
  Strictly in order: place the male and the female → start → identify them → sperm and egg (observe, drag to the right pig) → fertilization (drag one sperm to the egg)
- → zygote (magnifier, click) → embryo (timeline day 0–35, magnifier) → fetus (day 45–110, inspect parts, magnifier) → piglet (click, magnifier)
-   → one piglet grows (1 week/2 weeks/1 month/2 months) → the same pig grows to adult (2 months/6 months/1 year) → sort 8 cards.
+ → zygote → embryo (day 0–35) → fetus (day 45–110) → the piglet is born → it grows (1 week/2 weeks/1 month/2 months) → it becomes an adult (2 months/6 months/1 year) → sort 8 cards.
+ Since 2026-12-09 (the user's request) there is no magnifier, and everything from the zygote to the adult pig runs by itself: the program visits the timeline marks
+ one after another and marks the birth; a phase ends when its marks have all been seen (or the piglet is born).
    `phase` says where the student is; each phase ends when `phaseDone`, and `advance` moves on. Runs in the browser and in Node (tests). */
 (function (root, factory) {
   var api = factory();
@@ -20,10 +21,9 @@
     return {
       phase: PH.place, malePlaced: false, femalePlaced: false, maleIdentified: false, femaleIdentified: false,
       spermObserved: false, eggObserved: false, spermPlaced: false, eggPlaced: false,
-      fertilized: false, zygoteObserved: false, zygoteClicked: false,
+      fertilized: false,
       tl: { embryo: flags(TL.embryo), fetus: flags(TL.fetus), growth: flags(TL.growth), adult: flags(TL.adult) },
-      embryoObserved: false, fetusObserved: false,
-      kittenClicked: false, kittenObserved: false, sorted: flags(CARDS), complete: false
+      born: false, sorted: flags(CARDS), complete: false
     };
   }
   function marksDone(s, tl) { return s.tl[tl].every(Boolean); }
@@ -36,10 +36,10 @@
       case PH.identify: return s.maleIdentified && s.femaleIdentified;
       case PH.cells: return cellsDone(s);
       case PH.fertilize: return s.fertilized;
-      case PH.zygote: return s.zygoteObserved && s.zygoteClicked;
-      case PH.embryo: return marksDone(s, 'embryo') && s.embryoObserved;
-      case PH.fetus: return marksDone(s, 'fetus') && s.fetusObserved;
-      case PH.kitten: return s.kittenClicked && s.kittenObserved;
+      case PH.zygote: return s.fertilized;
+      case PH.embryo: return marksDone(s, 'embryo');
+      case PH.fetus: return marksDone(s, 'fetus');
+      case PH.kitten: return s.born;
       case PH.growth: return marksDone(s, 'growth');
       case PH.adult: return marksDone(s, 'adult');
       case PH.sort: return s.sorted.every(Boolean);
@@ -100,32 +100,6 @@
   function applyFertilize(s) { s.fertilized = true; return {}; }
   function clickEgg(s) { return s.phase === PH.fertilize && !s.fertilized ? { msg: 'eggClick' } : { msg: null }; }
 
-  /* ---------------- the magnifier (md 4.3, 14.1, 15.5, 16.5, 18) ---------------- */
-  /* target: 'male' | 'female' | 'sperm' | 'egg' | 'zygote' | 'embryo' | 'fetus' | 'kitten' | null (nothing under the glass) */
-  function decideLens(s, target) {
-    if (!target) return { ok: false, msg: s.phase === PH.zygote && !s.zygoteObserved ? 'lensZygoteOff' : 'lensOff' };
-    return { ok: true, action: 'lens', target: target };
-  }
-  /* the glass counts as "observed" only for the main object of the phase and only when the phase allows it */
-  function applyLens(s, target) {
-    var credit = null;
-    if (target === 'zygote' && s.phase === PH.zygote && s.fertilized && !s.zygoteObserved) { s.zygoteObserved = true; credit = 'zygote'; }
-    else if (target === 'embryo' && s.phase === PH.embryo && marksDone(s, 'embryo') && !s.embryoObserved) { s.embryoObserved = true; credit = 'embryo'; }
-    else if (target === 'fetus' && s.phase === PH.fetus && marksDone(s, 'fetus') && !s.fetusObserved) { s.fetusObserved = true; credit = 'fetus'; }
-    else if (target === 'kitten' && s.phase === PH.kitten && s.kittenClicked && !s.kittenObserved) { s.kittenObserved = true; credit = 'kitten'; }
-    return { credit: credit };
-  }
-  /* a lens on the main object before the phase allows it: which sentence to show */
-  function lensEarly(s, target) {
-    if (target === 'embryo' && s.phase === PH.embryo && !marksDone(s, 'embryo')) return 'lensEmbryoEarly';
-    if (target === 'fetus' && s.phase === PH.fetus && !marksDone(s, 'fetus')) return 'lensFetusEarly';
-    if (target === 'kitten' && s.phase === PH.kitten && !s.kittenClicked) return 'kittenFirst';
-    return null;
-  }
-
-  /* ---------------- phase 4: zygote (md 14.2) ---------------- */
-  function applyZygoteClick(s) { if (s.phase !== PH.zygote || !s.zygoteObserved) return false; s.zygoteClicked = true; return true; }
-
   /* ---------------- the timelines (md 15, 16, 19, 21, XXIX) ---------------- */
   /* tl: 'embryo' | 'fetus' | 'growth' | 'adult'; i: the mark (0 …). A mark opens when the one before it has been viewed. */
   function decideMark(s, tl, i) {
@@ -138,13 +112,8 @@
   function markStates(s, tl) { return s.tl[tl].map(function (v, i) { return v ? 'done' : i === 0 || s.tl[tl][i - 1] ? 'open' : 'locked'; }); }
   function maxOpenMark(s, tl) { var m = markStates(s, tl), k = 0; m.forEach(function (x, i) { if (x !== 'locked') k = i; }); return k; }
 
-  /* ---------------- phase 7: the newborn kitten (md 18) ---------------- */
-  /* hit: the click was on the kitten */
-  function decideKitten(s, hit) {
-    if (s.phase !== PH.kitten || s.kittenClicked) return { ok: false, msg: null };
-    return hit ? { ok: true, action: 'kitten' } : { ok: false, msg: 'kittenOff' };
-  }
-  function applyKitten(s) { s.kittenClicked = true; return {}; }
+  /* ---------------- phase 7: the piglet is born (md 17); the program calls this when the birth has been shown ---------------- */
+  function applyBirth(s) { if (s.phase !== PH.kitten || s.born) return false; s.born = true; return true; }
 
   /* ---------------- phase 10: sorting the eight cards (md 22) ---------------- */
   function sorting(s) { return s.phase === PH.sort; }
@@ -166,10 +135,10 @@
       case 0: return s.maleIdentified && s.femaleIdentified;
       case 1: return cellsDone(s);
       case 2: return s.fertilized;
-      case 3: return s.zygoteObserved;
-      case 4: return marksDone(s, 'embryo') && s.embryoObserved;
-      case 5: return marksDone(s, 'fetus') && s.fetusObserved;
-      case 6: return s.kittenClicked && s.kittenObserved;
+      case 3: return s.phase > PH.zygote;
+      case 4: return marksDone(s, 'embryo');
+      case 5: return marksDone(s, 'fetus');
+      case 6: return s.born;
       case 7: return marksDone(s, 'growth');
       case 8: return marksDone(s, 'adult');
     }
@@ -187,12 +156,7 @@
       case PH.identify: return s.maleIdentified && s.femaleIdentified ? null : 'identifyTask';
       case PH.cells: return cellsDone(s) ? null : 'cellsTask';
       case PH.fertilize: return s.fertilized ? null : 'fertilizeTask';
-      case PH.zygote: return !s.zygoteObserved ? 'zygoteLensTask' : !s.zygoteClicked ? 'zygoteClickTask' : null;
-      case PH.embryo: return !marksDone(s, 'embryo') ? 'markTask' : !s.embryoObserved ? 'embryoLensTask' : null;
-      case PH.fetus: return !marksDone(s, 'fetus') ? 'markTask' : !s.fetusObserved ? 'fetusLensTask' : null;
-      case PH.kitten: return !s.kittenClicked ? 'kittenTask' : !s.kittenObserved ? 'kittenLensTask' : null;
-      case PH.growth: return marksDone(s, 'growth') ? null : 'markTask';
-      case PH.adult: return marksDone(s, 'adult') ? null : 'markTask';
+      case PH.zygote: case PH.embryo: case PH.fetus: case PH.kitten: case PH.growth: case PH.adult: return 'watchTask';     // it runs by itself: just watch
       case PH.sort: return 'sortTask';
     }
     return null;
@@ -203,9 +167,8 @@
     decideCat: decideCat, applyCat: applyCat, canStart: canStart, decideIdentify: decideIdentify, applyIdentify: applyIdentify,
     observeCell: observeCell, decideCell: decideCell, applyCell: applyCell, cellsDone: cellsDone,
     decideFertilize: decideFertilize, applyFertilize: applyFertilize, clickEgg: clickEgg,
-    decideLens: decideLens, applyLens: applyLens, lensEarly: lensEarly, applyZygoteClick: applyZygoteClick,
     decideMark: decideMark, applyMark: applyMark, markStates: markStates, maxOpenMark: maxOpenMark, marksDone: marksDone,
-    decideKitten: decideKitten, applyKitten: applyKitten, sorting: sorting, decideSort: decideSort, applySort: applySort,
+    applyBirth: applyBirth, sorting: sorting, decideSort: decideSort, applySort: applySort,
     stepStates: stepStates, promptKey: promptKey
   };
 });

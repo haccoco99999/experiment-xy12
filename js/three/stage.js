@@ -13,7 +13,7 @@
     fps: 0, _labelsDirty: true
   };
   var ray = new T.Raycaster(), ndc = new T.Vector2(), tmpV = new T.Vector3(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
-  var pickHandler = null;
+  var pickHandler = null, shadowTick = 0;
 
   /* ---------- support check ---------- */
   S.supported = function () {
@@ -112,10 +112,10 @@
   /* ---------- size, quality ---------- */
   S.resize = function () {
     if (!S.ok) return;
-    var rc = S.container.getBoundingClientRect();
+    var rc = rcCache = S.container.getBoundingClientRect();
     var w = Math.max(2, Math.round(rc.width)), h = Math.max(2, Math.round(rc.height));
     S.size.w = w; S.size.h = h;
-    S.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, S.quality === 'high' ? 2 : 1));
+    S.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, S.quality === 'high' ? 1.5 : 1));   // 1.5 with anti-aliasing looks the same as 2 and draws about half the pixels
     S.renderer.setSize(w, h, false);
     S.canvas.style.width = '100%'; S.canvas.style.height = '100%';
     S.camera.aspect = w / h;
@@ -181,9 +181,14 @@
   S.refit = function () { if (S._lastSpec && S._lastSpec.w) { Object.assign(S.rig, S.fit(S._lastSpec)); S.applyRig(); Lab.loop.wake(); } };
 
   /* ---------- projection / picking ---------- */
+  /* The canvas box on screen. Read once per frame (in render, before anything writes to the page) and reused, so
+     labels, drop areas and buttons that are placed every frame do not force the browser to lay out the page again
+     for each one (reading a box right after a style change does that). */
+  var rcCache = null;
+  S.rect = function () { return rcCache || (rcCache = S.container.getBoundingClientRect()); };
   S.project = function (v3) {
     tmpV.copy(v3).project(S.camera);
-    var rc = S.container.getBoundingClientRect();
+    var rc = S.rect();
     return { x: rc.left + (tmpV.x * 0.5 + 0.5) * rc.width, y: rc.top + (-tmpV.y * 0.5 + 0.5) * rc.height, behind: tmpV.z > 1 };
   };
   /* screen rectangle (client px) covering an object or Box3, grown by padPx */
@@ -197,7 +202,7 @@
     return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
   };
   S.rayAt = function (cx, cy) {
-    var rc = S.container.getBoundingClientRect();
+    var rc = S.rect();
     ndc.set(((cx - rc.left) / rc.width) * 2 - 1, -((cy - rc.top) / rc.height) * 2 + 1);
     ray.setFromCamera(ndc, S.camera);
     return ray;
@@ -242,7 +247,13 @@
 
   S.render = function (dt) {
     if (!S.ok || !S.scene) return;
+    rcCache = S.container.getBoundingClientRect();          // one read per frame, before labels and buttons move
     coverBackground(S.scene.background);
+    /* The sun's shadow map is a second drawing of the whole scene. When only the slow idle motions run (leaves
+       swaying, a chick breathing), redraw it every other frame; whenever something really moves, every frame. */
+    var sm = S.renderer.shadowMap; sm.autoUpdate = false;
+    shadowTick = (shadowTick + 1) % 2;
+    if (!Lab.loop.idleFrame || shadowTick === 0) sm.needsUpdate = true;
     S.renderer.render(S.scene, S.camera);
     if (S.afterRender) S.afterRender(S.renderer);          // the magnifier lens draws its picture on top (js/three/lens.js)
     if (Lab.labels) Lab.labels.update();

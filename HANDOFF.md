@@ -43,6 +43,143 @@ A good answer lists all five rules (including the 90% usage rule and Vietnamese 
 
 ## Log (newest first)
 
+### 2026-12-09 (khuya, cuối), Claude: commit, đẩy lên GitHub và GitHub Pages
+
+- Rà đường dẫn: index.html, css và js không có đường dẫn ổ đĩa (D:/, C:/, file:///). Mọi tài nguyên dùng đường dẫn tương đối.
+- Commit toàn bộ thay đổi hôm nay trên `feature/tuan-dev`, đẩy lên origin, rồi đưa `main` lên cùng commit (fast-forward, không force) và đẩy `main`.
+- GitHub Pages đã bật sẵn từ `main`, thư mục gốc. Link: https://haccoco99999.github.io/experiment-xy12/ . Repo hiện là public.
+- Tài khoản gh đang đăng nhập là danganhtuan2620-gif (quyền push, không có quyền admin), đủ để đẩy code.
+- Test: 133/133 đạt.
+- Còn lại: mở trang Pages trên máy thật để xem 3D chạy. Việc tùy chọn: hoa và quả cà chua TN 5, gà con TN 3, bướm TN 7.
+
+### 2026-12-09 (khuya, tiếp), Claude: cây TN 1, 2, 5 vẽ lại cho giống ảnh thẻ trang chủ (cách 2, giữ chuyển động và logic)
+- Người dùng muốn hình trong thí nghiệm giống 4 ảnh thẻ Thực vật, trừ TN 6. Không dán ảnh phẳng (không lớn, héo, xoay được); vẽ lại mô hình 3D.
+- TN 1, js/models/plants.js (phần cây): giống cây đậu xanh thật: 2 lá mầm dày sát đất, 1 đôi lá đầu hình tim mọc đối, 2 lá kép 3 lá chét, búp lá non trên ngọn; thân hơi cong; lá nghiêng mặt về người xem (roll theo cos yaw). Vẫn 5 cụm lá theo đúng thứ tự và ngưỡng rụng cũ, API set/blend/idle giữ nguyên nên Lab.logic.exp1 không đổi.
+- TN 2, js/models/cabbage.js: cây xanh trong chậu (không nêu loài, quyết định 2026-11-10): thân thẳng, 6 cặp lá mọc đối hình bầu dục nhọn, 2 nhánh bên, chùm lá non trên ngọn. Pick leaf/stem, glow, vigor, các hộp và soilPath giữ nguyên; STEM_H 1.3 lên 1.45.
+- TN 5, js/models/tomato-plant.js: lá chét rộng có răng cưa và gân (texture lá), xanh đậm hơn. Bố cục cây, rễ trên bàn, quả, hoa giữ nguyên.
+- Bản cũ ở _sao-luu-tep-nhap/plants-cu, cabbage-cu, tomato-plant-cu (2026-12-09).
+- tests/shots.js: tham số cam=tx,ty,tz,dist,yaw,pitch để chụp gần sau mọi cảnh.
+- Kiểm tra: node --test 133/133; ảnh exp1 healthy, dry, cold, dark, combo; exp2 placed, photo, root, lens, synth, finale; exp5 d7, d30, finale: không lỗi console. Chưa thử file:// trên máy thật.
+
+### 2026-12-09 (khuya, tiếp), Claude: ảnh tách nền cho 4 thẻ Thực vật ở trang chủ
+- Người dùng gửi 4 ảnh (đậu xanh, cây trong chậu, cà chua, cây con từ hạt củ lá) cho thẻ TN 1, 2, 5, 6. Lưu thành assets/the-trang-chu/exp1, exp2, exp5, exp6 .webp (cùng chỗ với ảnh động vật, không dùng tên card-*.png người dùng gợi ý vì trang phải chạy từ file:// qua js/core/home-photos.js).
+- tools/tach-nen-anh.html nhận ?ids=..., có tùy chọn clear (exp1: bỏ hẳn vầng sáng góc ảnh, nếu không sẽ thấy cạnh vuông). tools/make-home-js.mjs nhận đủ 8 thẻ, chỉ ghi ảnh có trong kết quả. home-photos.js khoảng 1 MB.
+- css/app.css: thẻ .plant phóng to 1.05 trong 0.3 s (ease) khi rê chuột. Thẻ Động vật giữ nguyên hiệu ứng cũ. Không đổi index.html, app.js, liên kết.
+- Kiểm tra: node --test 133/133, chụp trang chủ bằng file://: 8 thẻ đều có ảnh, không viền trắng.
+
+### 2026-12-09 (khuya, tiếp), Claude: TN 6 vẽ lại 4 cây theo bảng hình mẫu (4 hàng x 4 giai đoạn)
+- Người dùng gửi lại bảng hình mẫu và yêu cầu hình từng giai đoạn phải giống như vậy. Bản trước còn lá nằm ngang nên nhìn từ trước gần như không thấy.
+- js/models/sprouts.js: vẽ lại vật mẫu và hàm lớn lên, tách thành bean, sweet, potato, kalan. Bản cũ ở _sao-luu-tep-nhap/sprouts-truoc-ve-lai-2026-12-09.js.
+  Đậu: hạt xanh có rốn trắng, rễ trắng mập cong xuống, thân mầm cong kéo hai lá mầm dày ra, vỏ hạt nằm lại, đôi lá thật hình tim. Khoai lang: củ hồng tím nhọn hai đầu, mầm tím, chồi tím lá non, dây lá tim xanh. Khoai tây: mầm xanh mập ở mắt trên, mầm trắng ở mắt sát đất, rễ từ gốc mầm bò qua củ, lá kép lá chét rộng. Thuốc bỏng: lá dày khía tròn (ExtrudeGeometry) nằm nghiêng, chồi ở 6 khía, ngày 14 lá mẹ héo hết, còn 3 cây con.
+- Mọi lá nghiêng mặt về phía người xem (holder có roll = -0.8 cos(ang)), giống tranh.
+- Mốc: giai đoạn 1 = ngày 0, 2 = ngày 2 đến 4, 3 = ngày 7, 4 = ngày 14 (t = 1); t từ 1 đến 2 là cây trưởng thành.
+- tests/shots.js: thêm cảnh strip (kind=0..3, ts=các mốc t) đặt một loại cây ở nhiều giai đoạn cạnh nhau để so với bảng hình mẫu.
+- Kiểm tra: node --test 133/133. Ảnh exp6 d4, d14, zoom, zoomPotato, finale, twoFinale và strip cả 4 loại: không lỗi console. Đo trong Node: một lần dựng lại 4 chậu khoảng 15 ms, chỉ dựng lại khi t đổi 1%. Chưa thử file:// trên máy thật.
+
+### 2026-12-09 (khuya, tiếp), Claude: TN 6 cây lớn qua 4 giai đoạn theo ảnh tham khảo
+- Người dùng gửi ảnh 4 chuỗi phát triển (đậu xanh, khoai lang, khoai tây, thuốc bỏng) và yêu cầu cây lớn đúng 4 giai đoạn, giữ nguyên thao tác và logic.
+- js/models/sprouts.js: viết lại phần vật mẫu và phần lớn lên (hàm life(t)). Mốc t theo LIFE trong exp6-lapse.js (ngày 14 = 1, cây trưởng thành = 2). Lá dùng hình 'heart' mới trong prim.js. Hình lá được dùng chung (userData.shared), clear() không xóa hình dùng chung.
+- setLife chỉ dựng lại khi t đổi 1% (khoảng 100 lần từ ngày 0 đến ngày 14). Đo trong Node: một lần dựng lại cả 4 chậu khoảng 10 ms, khoảng 730 khối ở t=2.
+- Mầm xanh và mầm trắng của khoai tây hiện cùng lúc vì thí nghiệm không có chế độ sáng/tối. Ghi ở SPEC-NOTES.md. HUONG-DAN.txt có thêm đoạn mô tả 4 giai đoạn.
+- Kiểm tra: node --test 133/133. Ảnh chụp tự động exp6 d4, d14, zoom, zoomPotato, finale, twoFinale và lifeAt ở t = 0, 0.3, 0.6, 0.78, 1, 2: không lỗi console. Chưa mở thử bằng file:// trên máy thật, chưa đo trên máy yếu.
+- Còn lại (cách 2): gà con TN 3, bướm TN 7, chỉnh heo TN 8.
+
+### 2026-12-09 (khuya, tiếp), Claude: chuột bạch TN 4 làm lại giống thật (cách 2: nâng cấp mô hình 3D, từng con một)
+
+- Người dùng chọn "cách 2": nâng cấp mô hình 3D của từng con vật cho gần ảnh mẫu trên trang chủ, giữ nguyên mọi cử động. Thứ tự đã đề xuất: chuột (xong), gà con TN 3, bướm TN 7, heo TN 8 (chỉ tinh chỉnh).
+- `P.loft` chuyển từ `pig.js` sang `js/three/prim.js` để các con vật dùng chung.
+- `js/models/rat.js` (bản cũ ở `_sao-luu-tep-nhap/rat-cu-2026-12-09.js`):
+  - thân hình quả lê dài, mông tròn, bụng sát đất;
+  - đầu thon thành mõm nhọn, mũi hồng, mắt đen có ánh sáng, tai to mỏng màu hồng;
+  - 7 sợi ria mỗi bên;
+  - chân trước có lông, cổ tay hồng; bàn chân hồng có 4 ngón;
+  - đùi sau và bàn chân sau dài;
+  - đuôi hồng dài có vân vòng, lắc nhẹ, cong nhiều hơn khi đi.
+- Không đổi API. Đã dời các điểm đường khí (AIR), `lungsWorld`, `mouthWorld` và phổi cho khớp đầu mới. `exp4-wfw.js`: chuột đứng gần khay thức ăn và bát nước hơn (1.42 và 1.3).
+- Kiểm tra:
+  - 133/133 test đạt;
+  - ảnh chụp `ratClose` (kịch bản mới, tham số yaw, dist, pitch) ở nhiều góc, cùng `placed`, `air`, `airGo`, `food`, `water`, `waste`, `finale`: 0 lỗi console;
+  - chế độ nhìn xuyên (`setXray`, `xray=1`) không chụp được vì quá thời gian. Thí nghiệm không còn dùng chế độ này nên chưa sửa.
+- Tiếp theo: gà con (`js/models` của TN 3).
+
+### 2026-12-09 (khuya, sau), Claude: ảnh thật cho 4 thẻ Động vật ở trang chủ
+
+- Người dùng gửi 4 ảnh nền trắng (gà con, chuột bạch, bướm, heo). Tách nền bằng `tools/tach-nen-anh.html` (chạy trong Edge chạy ngầm):
+  - nền được loang từ mép ảnh và dừng ở chỗ màu đổi gắt, nên lông trắng của chuột không bị xóa;
+  - trong phần nền dùng "colour to alpha" so với màu trắng, nên bóng và vầng sáng thành trong suốt mềm.
+- `tools/make-home-js.mjs` lưu `assets/the-trang-chu/expN.webp` (480 px) và tạo `js/core/home-photos.js` (khoảng 518 KB).
+- Trang chủ:
+  - `index.html` có thêm thẻ script trước `app.js`;
+  - `app.js` dùng ảnh nếu có, nếu không thì dùng hình SVG như cũ;
+  - CSS `.exp-photo`: phóng 1.08 lần khi rê chuột vào thẻ, có bóng đổ nhẹ.
+- Đường dẫn #exp3, #exp4, #exp7, #exp8, bố cục thẻ và thí nghiệm không đổi.
+- Kiểm tra: 133/133 test đạt. Đã chụp trang chủ và ảnh phóng to trên nền oval kem: không viền trắng. Chưa thử bằng tay hiệu ứng rê chuột.
+- Ảnh gốc 2048 px không chép vào dự án; chúng chỉ còn trong thư mục tạm của phiên này.
+
+### 2026-12-09 (khuya), Claude: TN 8 rút gọn + heo thật hơn; TN 7, 6, 4 sửa theo yêu cầu dài
+
+- TN 8, logic (`js/logic/exp8.js`): bỏ kính lúp, `applyZygoteClick`, `decideKitten`, `applyKitten` và các cờ quan sát bằng kính; thêm `born` và `applyBirth`. Từ hợp tử đến heo trưởng thành, `promptKey` trả về `watchTask` ("Hãy quan sát. Thời gian tự chạy, em không cần bấm gì.").
+- TN 8, giao diện: khay chỉ còn heo đực và heo cái. Các mốc thời gian không bấm được (`tl.auto`). `X.tlRun` chạy lần lượt từng mốc, `X.autoNext` tự sang giai đoạn sau. Nút TIẾP TỤC chỉ còn ở giai đoạn 1 và 2. Sau mốc trưởng thành, chương trình tự sang phần xếp thẻ. Không còn bước "so sánh heo con".
+- TN 8, mô hình: `pig.js` viết lại (bản cũ ở `_sao-luu-tep-nhap/pig-cu-2026-12-09.js`):
+  - thân và đầu là mặt "loft" liền;
+  - tai dựng, chân ngắn có móng chẻ đôi, đuôi xoắn;
+  - heo nái có 2 hàng vú;
+  - API giữ nguyên.
+- TN 8, tế bào và thai: `Mo.egg` bỏ 18 hạt nhỏ; trứng có màng trong, chất tế bào, nhân và hạch nhân. `Mo.fetus`: đuôi cuộn áp vào thân khi k từ 1.3 đến 2.
+- TN 8, chữ: bỏ chữ về kính trong `help` và một dòng ở mốc Ngày 35.
+- TN 7: bỏ chấm vàng trên nhộng (là của bướm vua, bướm trắng ở đây không có). Đã chụp lại mating, fed, emerging, adult, quick, finale: ổn. Lỗ trên lá nằm đúng chỗ sâu ăn (các đốm trắng phía dưới là vỏ trứng trên lá to).
+- TN 6: khung cảnh phóng to một chậu (`SHOTS.pot`) nay cao hơn (h 4.3, cy 1.65). Trước đó nhãn mũi tên trên chậu bị khuất dưới thanh tiêu đề, còn nhãn tên chậu bị nút "QUAY LẠI" che.
+- TN 4: rà kịch bản khoa học và thấy đúng: O₂ vào theo mũi, đường hô hấp rồi đến phổi; CO₂ ra theo đường ngược lại; phân và nước tiểu ra ở phía sau; phổi ở trước, dạ dày ở giữa, bàng quang ở sau. Chỉ sửa lỗi gõ "các-bô- níc" thành "các-bô-níc" (câu của người dùng) trong content, HUONG-DAN, SPEC-NOTES, shots.js.
+- `tests/shots.js`: S8 từ hợp tử trở đi chỉ chờ (không bấm). Thêm `pigClose` (tham số `pig`, `yaw`, `dist`, `pitch` trên URL) và S6 `zoomPotato`.
+- Kiểm tra:
+  - `node --test "tests/*.test.js"`: 133/133 đạt (bớt 2 bài vì bỏ kính lúp ở TN 8);
+  - ảnh chụp Edge, 0 lỗi console: S8 (place, pigClose, cells, zygote, embryo, fetus, kitten, growth, adultCat, finale), S7 (mating, fed, emerging, adult, quick, finale), S6 (samples, lens, water, d14, zoom, zoomPotato, classify, finale, twoFinale), S4 (air, airGo, finale);
+  - chưa thử bằng tay qua file://.
+- Còn mở:
+  - chữ lớn "Ngày 110" (caption) đè lên hình thai;
+  - vạch nứt vẫn hiện trên vỏ nhộng rỗng;
+  - chưa đọc được mức dùng (không có công cụ get_usage trong phiên này).
+
+### 2026-12-09 (tối), Claude: TN 7 giống thật hơn theo yêu cầu dài của người dùng (giữ logic)
+
+- `butterfly.js`: cánh vẽ bằng mã, màu nhạt: đực vàng kem vân đen mảnh, cái trắng xám đầu cánh xám đen và vài chấm đen mờ. Thân nhỏ, mảnh; 3 cặp chân gập khớp, bàn chân ở y = -`Mo.BUTTERFLY_FEET` (0.13). Kiểu cánh mới `rest`; `api.tail` = đầu mút bụng. Cánh có chút phát sáng (emissiveMap) để mặt khuất sáng không bị xỉn. Sâu xanh lá nhạt, mắt sẫm. Nhộng sẫm hơn khi sắp nở (aged 0x2c3122).
+- Bỏ ảnh bướm xanh: `assets/buom-cai-canh.png`, `tools/cat-anh-buom.ps1`, `js/models/butterfly-wings.js` đã chuyển sang `D:/thi-nghiem-hoc-sinh/_sao-luu-tep-nhap/2026-12-09-buom-cai-anh/`; bỏ thẻ script, phần trong `make-bg-js.mjs` và dòng trong HUONG-DAN. Bướm mới nở giống bố (màu kem), cỡ 0.62.
+- `exp7.js`: `X.spot.branch(u)`, `X.spot.perch(u, scale)` đặt chân lên mặt cành (bán kính cành 0.07 đến 0.03), `X.spot.uAtX(x)`. Bỏ chip "ĐÃ QUAN SÁT BÊN TRONG NHỘNG".
+- `exp7-bfly.js`: giao phối quay lưng, chạm đuôi (khoảng cách tính từ `tail`), cánh gập (hold 1.55 và 1.25 để cánh không cắt nhau), giữ nguyên tới lúc bướm cái bay đi đẻ. Đẻ trứng: lộn ngược dưới lá, chân chạm lá, đuôi ở cụm trứng.
+- `exp7-egg.js`: `X.LEN` nhỏ đi (0.19 đến 0.52). `exp7-larva.js`: lột xác 4.4 giây, da cũ hiện dần rồi nhăn lại; nhộng cỡ `X.PUPA` = 0.7; khi hóa nhộng gọi `L.openCutaway` + `L.observeCutaway` (logic không đổi) để nút vũ hóa mở ngay.
+- `exp7-pupa.js` viết lại: bỏ nút và màn mặt cắt 3D, bỏ chấm sáng, bỏ cảnh vỏ trong suốt có các bộ phận (cục tròn tím). Vũ hóa: vỏ sẫm dần 4.2 giây, nứt, bướm bò ra bám vào vỏ, cánh gập.
+- `tests/shots.js`: kịch bản `cut` nay chỉ chờ nút vũ hóa; thêm `mating`, `dark`; `quick` bỏ bước bấm mặt cắt.
+- Kiểm tra: `node --test "tests/*.test.js"` 135/135 đạt (tests/exp7.test.js không đổi). Ảnh chụp Edge 15 kịch bản S7 (start, pair, mating, laid, fed, cut, dark, emerging, adult, quick, finale và các bước trước đó): 0 lỗi console. Chưa thử bằng tay.
+- Ghi chú khoa học: đã thêm vào SPEC-NOTES.md (bỏ mặt cắt 3D là khác md, người dùng yêu cầu). Câu hỏi mở: vạch nứt (hộp đen mảnh) vẫn hiện trong vỏ nhộng rỗng; người dùng chưa nói gì.
+
+### 2026-12-09, Claude: TN 7 có bướm và chậu cây mới theo ảnh mẫu của người dùng
+
+- Bướm cái: cánh là ảnh bướm xanh của người dùng. `tools/cat-anh-buom.ps1` xoay ảnh, cắt hai nửa cánh, xóa thân và râu (mô hình 3D có thân riêng), lưu ra `assets/buom-cai-canh.png`. `tools/make-bg-js.mjs` chép ảnh vào `js/models/butterfly-wings.js` (`Lab.assets.morphoWings`, có trong `index.html` trước `butterfly.js`).
+- Bướm đực: cánh bướm vua cam đen được vẽ bằng mã trong `js/models/butterfly.js` (`paintMonarch`). Lý do: ảnh bướm cam người dùng gửi có chữ chìm "pngtree" phủ lên cánh, là ảnh có bản quyền, nên không dùng.
+- `butterfly.js`: mỗi bên là một tấm cánh (cánh trước và sau liền nhau), dùng alphaTest. Nhịp vỗ cánh khi bay và khi đậu chậm, đều hơn. API giữ nguyên (mode, hold, update, setWingSize, angle). `Mo.butterflyLoaded/butterflyReady`: ảnh cánh giải mã bất đồng bộ, nên `exp7.js` vẽ lại biểu tượng "Bướm cái" nếu ảnh chưa xong (có cờ `X.gone` khi thoát).
+- `hostplant.js`: chậu đất nung có vành dày, đất có hạt, thân nâu xanh, lá có răng cưa (alphaMap, mọi lá kể cả lá trong khay), chùm hoa hồng 5 cánh nhị vàng và nụ hồng. Mọi tọa độ tương tác giữ nguyên: `leafA`, cành đậu `branchAt`, `flowerAt` (FC), vị trí trứng, sâu, nhộng. Hoa và nụ thêm đều nằm dưới hoặc bên trái FC.
+- Kiểm tra: `node --test "tests/*.test.js"` 135/135 đạt. Ảnh chụp Edge không giao diện cả 12 kịch bản S7 (start, pair, mated, laid, eggs, larva, fed, pupa, cut, adult, quick, finale): chạy hết, 0 lỗi console. Chưa thử bằng tay trên file://.
+- Sửa sau (cùng ngày, theo ảnh chụp lỗi của người dùng): chấm trắng từng lòi ra ngoài mép cánh (nay vẽ trong vùng cắt của cánh), gân cánh từng tỏa ra từ một điểm như nan quạt (nay đi từ một ô gân gần thân ra mép như cánh thật). Bướm mới nở: `X.newButterfly('male', { look: 'young', scale: 0.62 })` trong `exp7-pupa.js`, nhỏ hơn bố mẹ, màu vàng nắng sang cam sang hồng san hô, viền tím than, chấm trắng (bảng `PAL.young` trong `butterfly.js`). Cánh đang hình thành trong nhộng đổi sang màu cam vàng 0xffb03a cho khớp. Kịch bản ảnh chụp mới `exp7:emerging` (bướm vừa nở treo dưới vỏ nhộng). Kiểm thử 135/135, ảnh chụp emerging, pair, adult, quick, finale: 0 lỗi.
+- Thêm (theo người dùng: "sâu ăn lá thì lá phải bị lủng"): `Mo.leafPiece` với bites:true nay có 9 lỗ thủng giữa phiến lá cạnh mép, cộng các vết cắn ở mép lớn hơn (r 12 đến 21). Tất cả xếp theo v nên hiện ra đúng chỗ sâu đang bò ăn. Lá trên cây (leafA) không bị ăn, như trước. Ảnh chụp fed, pupa: 0 lỗi.
+- Thêm (người dùng: lúc vừa nở hai cánh phải chụm vào nhau, đối xứng): trong `exp7-pupa.js` bướm mới nở treo dưới vỏ nhộng với hai cánh gập lên trên lưng, áp vào nhau (`hold = CLOSED = 1.6`) suốt lúc cánh nở ra và lúc phơi khô (một lần mở khép nhẹ). Bướm quay 3/4 (yaw π/2 + 0.75) để thấy cả hai cánh. Thời gian các bước không đổi. Ảnh chụp emerging, adult, finale: 0 lỗi.
+- Câu hỏi mở: bướm đực (bướm vua) và bướm cái (bướm xanh) là hai loài khác nhau, ngoài đời không giao phối được. Người dùng yêu cầu như vậy; đã báo lại. Sâu và nhộng vẫn theo kiểu bướm vua, con bướm nở ra là bướm đực màu cam.
+- Chưa commit (cùng với các thay đổi tối ưu và TN 3 trước đó).
+
+### 2026-12-09, Claude: gà con, lồng kính và đèn TN 3 chân thực hơn (theo ảnh mẫu của người dùng)
+
+- Chỉ sửa hình. `js/models/chick.js`: màu vàng bơ; ba lớp lông tơ (vỏ mỏng có `alphaMap` nhiễu từng điểm ảnh, không mipmap) quanh thân, bụng, đầu, cánh, cùng đối tượng màu với vật liệu gốc nên nhợt màu khi ốm, nằm vẫn đúng; lông phồng theo `pose.fluff`. Mắt đen bóng (clearcoat) có vòng mí nhạt, đặt trên mặt đầu; mỏ hồng cam có lỗ mũi; chân có vảy, 3 ngón trước 1 ngón sau, móng. Bỏ má hồng (vật liệu `cheek` nay là vòng mí). API (`pose`, `state`, `mats`, `update`, `snap`, `setGrowth`) và kích thước đứng không đổi.
+- `js/models/cage.js`: kính trong hơn, phản chiếu vườn mạnh hơn, viền sáng mảnh (EdgesGeometry), vệt lóa xiên ở mặt trước và hai bên. Đèn: chùm sáng ấm hình nón và vũng sáng trên sàn, hiện theo `setOn(k)`; không bắt nhấp chuột.
+- `tests/shots.js`: thêm `exp3:closeA`, `exp3:closeB` (nhìn gần gà). `node --test "tests/*.test.js"`: 135/135. Ảnh headless: khay, đặt chuồng, nhìn gần, kết quả đúng; console không lỗi. Chưa commit.
+
+### 2026-12-09, Claude: dọn mã thừa và tối ưu hiệu năng
+
+- Điểm khôi phục trước khi tối ưu: commit `9184e0a`.
+- Dọn: `js/three/mat.js` bỏ 6 vân không dùng (`woodV`, `grass`, `foliage`, `bark`, `sky`, `plastic` và các hàm vẽ của chúng). `css/app.css` bỏ bộ chọn chết `.topbar` (trang chỉ có `#topbar`). Hai tệp chép mã `js/all_code.txt`, `js/rat_graphics.txt` (không trong git) chuyển ra `D:/thi-nghiem-hoc-sinh/_sao-luu-tep-nhap/`. Quét hàm không dùng và lớp CSS không dùng: không còn gì khác (các lớp `fl-*` được ghép tên khi chạy).
+- Nhanh hơn: `stage.js` đọc khung canvas một lần mỗi khung hình (`S.rect()`), trước đây mỗi nhãn đọc lại sau khi ghi kiểu nên trình duyệt phải tính lại bố cục nhiều lần mỗi khung. Bản đồ bóng mặt trời chỉ vẽ lại mỗi 2 khung khi chỉ có chuyển động nhàn rỗi (`Lab.loop.idleFrame`). Độ nét tối đa 1.5x thay vì 2x. `labels.js`, `dragdrop.js`, `turntable.js`: chỉ ghi kiểu khi giá trị đổi, dùng `translate3d`. CSS: bỏ `backdrop-filter` trên khay, bảng, thanh bước, thanh trên cùng (canvas bên dưới đổi mỗi khung), trên thẻ trang chủ và nhãn nhóm; bỏ `drop-shadow` trên SVG động; tăng nhẹ độ đục nền để nhìn như cũ. `app.js`: hình trang chủ ngừng chuyển động khi thẻ ra ngoài màn hình (IntersectionObserver).
+- Đã kiểm lại việc dọn khi đổi thí nghiệm hoặc làm lại: tween, ticker, setInterval, sự kiện canvas của TN 7, 8 đều đã được hủy từ trước; không cần sửa.
+- Không làm: gộp các hàm nhỏ lặp ở 8 thí nghiệm (`thumb`, `V`, `flyIn`…): không làm nhanh hơn mà phải sửa cả 8 tệp.
+- `node --test "tests/*.test.js"`: 135/135. Ảnh headless 8 thí nghiệm kèm nhật ký console. Chưa đo FPS trên máy thật. Chưa commit.
+
 ### 2026-12-09, Claude: xoay mẫu vật trên bàn (bàn và camera đứng yên)
 
 - Người dùng đổi yêu cầu: bỏ xoay camera, chỉ xoay mẫu vật. Đã xóa bản xoay camera (`orbit.js`, nút trên thanh trên cùng, phần sửa `applyRig`).

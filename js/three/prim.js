@@ -55,6 +55,27 @@
     this.geometry.computeBoundingSphere();
   };
 
+  /* ---------- Loft: a smooth tube along x (bodies of animals; moved here from pig.js on 2026-12-09).  prof(t) gives {x, y, top, bottom, side, p} for t = 0 … 1: the centre, the half height above and below, the half width and the
+     roundness (2 = ellipse, more = boxier). u runs along the length, v around (v = 0 and 1 under the belly, 0.5 along the back). */
+  function spow(v, e) { return (v < 0 ? -1 : 1) * Math.pow(Math.abs(v), e); }
+  function loft(n, m, prof) {
+    var pos = new Float32Array((n + 1) * (m + 1) * 3), uv = new Float32Array((n + 1) * (m + 1) * 2), idx = [], i, j, k = 0, q = 0;
+    for (i = 0; i <= n; i++) {
+      var t = i / n, s = prof(t);
+      for (j = 0; j <= m; j++) {
+        var th = -Math.PI / 2 + j / m * Math.PI * 2, c = Math.cos(th), sn = Math.sin(th), e = 2 / s.p;
+        pos[k++] = s.x; pos[k++] = s.y + (sn >= 0 ? s.top : s.bottom) * spow(sn, e); pos[k++] = s.side * spow(c, e);
+        uv[q++] = t; uv[q++] = j / m;
+      }
+    }
+    for (i = 0; i < n; i++) for (j = 0; j < m; j++) { var a = i * (m + 1) + j, b = a + m + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    var g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex(idx);
+    g.computeVertexNormals();
+    var nr = g.attributes.normal.array;                               // the seam under the belly: share one normal so no line shows
+    for (i = 0; i <= n; i++) { var a0 = (i * (m + 1)) * 3, a1 = (i * (m + 1) + m) * 3; for (j = 0; j < 3; j++) { var av = (nr[a0 + j] + nr[a1 + j]) / 2; nr[a0 + j] = nr[a1 + j] = av; } }
+    return g;
+  }
+
   /* ---------- Leaf: a grid that is cupped and drooped, plus a "wilt" morph target (influence 0..1) ---------- */
   function leaf(o) {
     o = Object.assign({ length: 1, width: 0.7, su: 8, sv: 14, cup: 0.35, tip: 0.3, shape: 'ovate', wiltCup: 1.5, wiltTip: 1.25, wiltNarrow: 0.6 }, o || {});
@@ -63,6 +84,7 @@
       var w = o.width * 0.5;
       if (o.shape === 'oval') return w * Math.pow(Math.sin(Math.PI * s), 0.75);
       if (o.shape === 'round') return w * Math.sqrt(Math.max(0, 1 - Math.pow(2 * s - 1, 2)));
+      if (o.shape === 'heart') return w * Math.pow(Math.sin(Math.PI * (0.17 + 0.83 * Math.pow(s, 0.85))), 0.75);     // wide rounded base, pointed tip (bean and sweet potato leaves)
       if (o.shape === 'spoon') return w * Math.pow(Math.sin(Math.PI * Math.pow(s, 1.45)), 0.9);
       return w * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.72)), 0.85);
     }
@@ -185,5 +207,5 @@
     });
   }
 
-  Lab.prim = { TubeGeo: TubeGeo, leaf: leaf, mesh: mesh, lathe: lathe, roundedBox: roundedBox, boxUV: boxUV, ellipsoid: ellipsoid, blobShadow: blobShadow, ring: ring, disposeTree: disposeTree };
+  Lab.prim = { TubeGeo: TubeGeo, loft: loft, leaf: leaf, mesh: mesh, lathe: lathe, roundedBox: roundedBox, boxUV: boxUV, ellipsoid: ellipsoid, blobShadow: blobShadow, ring: ring, disposeTree: disposeTree };
 })(window.Lab);

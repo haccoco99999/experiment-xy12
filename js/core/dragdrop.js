@@ -78,6 +78,8 @@
         var r = rectOfZone(z);
         if (!r) { el.style.display = 'none'; return; }
         el.style.display = '';
+        var key = Math.round(r.x) + ',' + Math.round(r.y) + ',' + Math.round(r.w) + ',' + Math.round(r.h);
+        if (z._key === key) return; z._key = key;                                    // write only when it moved
         el.style.left = r.x + 'px'; el.style.top = r.y + 'px'; el.style.width = r.w + 'px'; el.style.height = r.h + 'px';
       });
     }
@@ -105,7 +107,7 @@
   function moveGhost(x, y) {
     if (!active) return;
     active.x = x; active.y = y;
-    active.ghost.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-62%) scale(1.06)';
+    active.ghost.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%,-62%) scale(1.06)';
     var hits = hitTest(x, y);
     zones.forEach(function (z) {
       if (!z.el) return;

@@ -91,7 +91,7 @@
       ],
       chooseTopic: 'CHỌN NỘI DUNG',
       chooseWfw: 'Hãy chọn TRAO ĐỔI NƯỚC, THỨC ĂN VÀ CHẤT THẢI trước nhé.',
-      airFlow: 'Khí ô-xi -> Chuột -> Khí các-bô- níc.',
+      airFlow: 'Khí ô-xi -> Chuột -> Khí các-bô-níc.',     // the user's wording; 2026-12-09 only the stray space in "các-bô- níc" was removed
       magOff: 'Hãy đưa kính phóng đại đến chuột hoặc các vật xung quanh.',
       magOn: 'Kính phóng đại đang cho em nhìn gần hơn. Nhấp vào kính để cất đi.',
       tapMouse: 'Nhấp vào chuột để xem thông tin.',

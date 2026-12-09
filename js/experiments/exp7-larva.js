@@ -50,8 +50,18 @@
     var lv = X.larva, g = lv.g, s0 = lv.size, s1 = X.LEN[m], pos = g.position.clone(), fwd = V(1, 0, 0).applyQuaternion(g.quaternion);
     X.tag(MD.labels.moult[m - 1], function () { return g.position.clone().add(V(0, 0.6 + 0.4 * lv.size, 0.1)); }, 'part', 4600);
     await X.wait(1.0);
-    var skin = lv.api.skin(); X.scene.add(skin); skins.push(skin); Lab.audio.play('pop'); Lab.fx.sparkles(X.scene, pos.clone().add(V(0, 0.25, 0)), 0xffffff, 8);
-    await Lab.tween.value(1.8, function (k) { lv.size = s0 + (s1 - s0) * k; lv.api.setSize(lv.size); g.position.copy(pos).addScaledVector(fwd, 0.3 * s0 * k); }, { ease: 'inOutCubic' }).promise;
+    /* slowly, so the eye can follow it (2026-12-09): the old skin turns pale and loosens, the caterpillar wriggles forward out of it and grows,
+       and the empty skin left behind slackens and wrinkles */
+    var skin = lv.api.skin(), smat = skin.children[0].material; smat.opacity = 0; X.scene.add(skin); skins.push(skin); Lab.audio.play('pop');
+    Lab.fx.sparkles(X.scene, pos.clone().add(V(0, 0.15, 0)), 0xffffff, 6);
+    lv.moving = true;
+    await Lab.tween.value(4.4, function (k) {
+      var e = k * k * (3 - 2 * k), slack = Math.max(0, (k - 0.45) / 0.55);
+      smat.opacity = 0.6 * Math.min(1, k * 2.5);
+      lv.size = s0 + (s1 - s0) * e; lv.api.setSize(lv.size); g.position.copy(pos).addScaledVector(fwd, 0.35 * s0 * e);
+      skin.scale.set(s0 * (1 - 0.08 * slack), s0 * (1 - 0.4 * slack), s0 * (1 + 0.06 * slack));
+    }, { ease: Lab.tween.ease.linear }).promise;
+    lv.moving = false;
     L.applyMolt(state); if (ruler) updateRuler();                     // the old skin stays where it was
   }
 
@@ -85,7 +95,7 @@
   async function pupate() {
     var lv = X.larva, g = lv.g, size = X.LEN[4], hang = X.spot.hang(0.62), up = V(0, 1, 0);
     takeRuler(); X.refresh(); X.shot({ cx: 1.0, cy: 2.6, cz: PZ + 0.2, w: 4.6, h: 3.2, pitch: 0.3, fov: 34 }, 1600);
-    var br = function (u, dy, dz) { return X.spot.perch(u).add(V(0, dy - 0.16, dz)); };
+    var br = function (u, dy, dz) { return X.spot.branch(u).add(V(0, dy, dz)); };
     await X.walk([g.position.clone(), V(1.1, 1.82, PZ + 0.2), V(0.55, 1.75, PZ + 0.16), V(0.16, 1.85, PZ + 0.22), V(0.1, 2.3, PZ + 0.24), V(0.1, 2.9, PZ + 0.24), V(0.3, 3.2, PZ + 0.16), br(0.3, 0.1, 0.02), br(0.6, 0.1, 0.0)], 8, function () { return up; });
     X.shot({ cx: hang.x, cy: hang.y - 0.4, cz: PZ, w: 3.2, h: 2.4, pitch: 0.14, fov: 34 }, 1200);
     var p0 = g.position.clone(), q0 = g.quaternion.clone(), p1 = V(hang.x + 0.5 * size, hang.y - 0.02, hang.z), q1 = new T.Quaternion();
@@ -94,9 +104,13 @@
     await X.wait(0.6); Lab.audio.play('pop'); Lab.fx.sparkles(X.scene, V(hang.x, hang.y - 0.6, hang.z), 0xc8f08a, 12);
     X.pupa = Mo.pupa(); X.pupa.group.position.copy(hang); X.pupa.group.scale.setScalar(0.05); X.scene.add(X.pupa.group);
     g.visible = false;
-    await Lab.tween.to(X.pupa.group.scale, { x: 1, y: 1, z: 1 }, 1.1, { ease: 'outBack' }).promise;
+    await Lab.tween.to(X.pupa.group.scale, { x: X.PUPA, y: X.PUPA, z: X.PUPA }, 1.1, { ease: 'outBack' }).promise;     // a chrysalis that fits the smaller caterpillar
     X.dispose(g); X.larva = null;
-    L.applyPupation(state); X.growing = false; X.day(14); Lab.audio.play('step');
+    L.applyPupation(state);
+    /* the 3D cut of the pupa was dropped at the user's request (2026-12-09). The logic still has that step before the emergence; it is marked done here,
+       with nothing shown, so the button "TUA NHANH THỜI GIAN VŨ HÓA" comes right after the pupa forms. */
+    L.openCutaway(state); L.observeCutaway(state);
+    X.growing = false; X.day(14); Lab.audio.play('step');
     X.tag(MD.labels.pupa, function () { return X.pupa.world(V(0, 0.35, 0.3)); }, 'part', 5200); X.toast(MD.right.pupa, { type: 'ok', ms: 6500 }); X.refresh();
   }
 });

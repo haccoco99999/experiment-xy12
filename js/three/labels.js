@@ -33,13 +33,14 @@
     },
     update: function () {
       if (!root || !items.length) return;
-      var rc = root.getBoundingClientRect();
+      var rc = Lab.stage.rect();                              // #labels covers the canvas: same box, read once per frame
       for (var i = 0; i < items.length; i++) {
         var it = items[i]; if (it.hidden) continue;
         var w = worldOf(it); if (!w) continue;
         var p = Lab.stage.project(w);
-        it.el.style.transform = 'translate(' + (p.x - rc.left + it.dx).toFixed(1) + 'px,' + (p.y - rc.top + it.dy).toFixed(1) + 'px) translate(-50%,' + (it.anchor === 'top' ? '0' : it.anchor === 'center' ? '-50%' : '-100%') + ')';
-        it.el.style.opacity = p.behind ? '0' : '';
+        var tr = 'translate3d(' + (p.x - rc.left + it.dx).toFixed(1) + 'px,' + (p.y - rc.top + it.dy).toFixed(1) + 'px,0) translate(-50%,' + (it.anchor === 'top' ? '0' : it.anchor === 'center' ? '-50%' : '-100%') + ')', op = p.behind ? '0' : '';
+        if (it._tr !== tr) { it._tr = tr; it.el.style.transform = tr; }          // write only what changed
+        if (it._op !== op) { it._op = op; it.el.style.opacity = op; }
       }
     },
     clear: function () { items.forEach(function (it) { if (it.el.parentNode) it.el.parentNode.removeChild(it.el); }); items.length = 0; },

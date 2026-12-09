@@ -1,6 +1,7 @@
 /* Experiment 8 – "Tìm hiểu sự sinh sản và vòng đời của heo".
-   This file: the two places the story happens in (the garden table, and a soft "inside" backdrop for the cells and the fetus), the tool tray (male, female, magnifier),
-   the side panel, the timeline bar every growing stage uses, the magnifier, click routing and the buttons that start and continue. The stages add themselves through
+   This file: the two places the story happens in (the garden table, and a soft "inside" backdrop for the cells and the fetus), the tool tray (male, female),
+   the side panel, the timeline bar every growing stage uses (since 2026-12-09 it plays by itself: X.tlRun), click routing and the buttons that start and continue.
+   The magnifier was taken out of this experiment on 2026-12-09 (the user's request). The stages add themselves through
    Lab.exp8mods and share the object `X`: exp8-cells.js (place, identify, sperm and egg, fertilization, zygote), exp8-grow.js (embryo, fetus),
    exp8-born.js (newborn piglet, growing piglet, adult), exp8-finale.js (sorting, the end, review). Logic: js/logic/exp8.js. */
 (function (Lab) {
@@ -13,8 +14,7 @@
     for (k in b) o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) ? merge(a[k], b[k]) : b[k];
     return o;
   }
-  var CARDS = ['male', 'female', 'lens'];
-  var TARGETS = ['male', 'female', 'sperm', 'egg', 'zygote', 'embryo', 'fetus', 'kitten'];      // things the magnifier can be put on
+  var CARDS = ['male', 'female'];
   var SHOTS = {
     table: { cx: 0, cy: 1.0, cz: 0.4, w: 6.8, h: 3.6, pitch: 0.34, fov: 34 },
     cells: { cx: 0, cy: 1.25, cz: 0, w: 9.4, h: 4.8, pitch: 0.05, fov: 34 },
@@ -31,7 +31,7 @@
     var scene = ctx.scene, env = Lab.env.build(scene), state = L.initialState(), el = U.el;
     var X = {
       T: T, U: U, UI: UI, L: L, Mo: Mo, MD: MD, APP: APP, PH: PH, scene: scene, env: env, state: state, SHOTS: SHOTS, V: V, busy: 0, drops: {}, enter: {}, clicks: [], ticks: [], targets: {},
-      lensHooks: {}, lensPoint: {}, lensSize: {}, panelHooks: [], disposers: [], info: null, tl: null, set: 'garden', lastAction: performance.now(), review: null
+      panelHooks: [], disposers: [], info: null, tl: null, set: 'garden', lastAction: performance.now(), review: null
     };
     var timed = [], hintTimer = null, dome = null, motes = null, downAt = null;
     var veil = el('div', { class: 'veil' }); UI.el.hud.appendChild(veil);
@@ -86,8 +86,7 @@
     function thumb(fn, o) { return Lab.stage.bakeThumb(function (h) { h.add(fn()); }, o); }
     var th = {
       male: thumb(function () { return Mo.pig({ sex: 'male' }).group; }, { yaw: 0.7, pitch: 0.18 }),
-      female: thumb(function () { return Mo.pig({ sex: 'female' }).group; }, { yaw: 0.7, pitch: 0.18 }),
-      lens: thumb(function () { return Mo.magnifier(); }, { yaw: 0.3, pitch: 0.3 })
+      female: thumb(function () { return Mo.pig({ sex: 'female' }).group; }, { yaw: 0.7, pitch: 0.18 })
     };
     X.trayItems = function (ids) { return ids.map(function (id) { return { id: id, label: MD.tools[id], thumb: th[id] }; }); };
     UI.setTray(X.trayItems(CARDS), { onClick: function (item) { if (X.showCatInfo && (item.id === 'male' || item.id === 'female')) X.showCatInfo(item.id); } });
@@ -100,10 +99,11 @@
     function timelineCard() {
       var tl = X.tl, key = tl.key, marks = MD.marks[key], st = L.markStates(state, key), slider;
       slider = el('input', { class: 'tl-range', type: 'range', attrs: { min: 0, max: marks.length - 1, step: 0.01, 'aria-label': APP.timeTitle } });
+      if (tl.auto) slider.disabled = true;                            // the time runs by itself: the bar only shows where it is
       slider.value = Math.max(0, tl.t);
       /* dragging the bar moves the picture; past the last open mark it stops there (2026-11-15: it used to jump back to the current mark and leave the picture half-way) */
       slider.addEventListener('input', function () {
-        if (tl.busy || X.busy) { slider.value = Math.max(0, tl.t); return; }
+        if (tl.busy || X.busy || tl.auto) { slider.value = Math.max(0, tl.t); return; }
         var v = +slider.value, open = L.maxOpenMark(state, key);
         if (v > open) {
           if (v > open + 0.15 && performance.now() - tl.warned > 1500) { tl.warned = performance.now(); X.toast(MD.msg.markLocked, { type: 'warn' }); Lab.audio.play('wrong'); }
@@ -111,10 +111,10 @@
         }
         tl.t = v; tl.cfg.apply(v);
       });
-      slider.addEventListener('change', function () { if (!tl.busy && !X.busy) X.tlGo(Math.round(+slider.value)); });
+      slider.addEventListener('change', function () { if (!tl.busy && !X.busy && !tl.auto) X.tlGo(Math.round(+slider.value)); });
       return el('div', { class: 'panel-card' }, el('div', { class: 'obs-head', text: APP.timeTitle }), slider,
         el('div', { class: 'tl-marks' }, marks.map(function (m, i) {
-          return el('button', { class: 'tl-mark ' + st[i] + (i === tl.cur ? ' current' : ''), attrs: { title: st[i] === 'locked' ? MD.msg.markLocked : '' }, on: { click: function () { X.touch(); X.tlGo(i); } } },
+          return el('button', { class: 'tl-mark ' + st[i] + (i === tl.cur ? ' current' : ''), attrs: tl.auto ? { title: '', disabled: 'disabled' } : { title: st[i] === 'locked' ? MD.msg.markLocked : '' }, on: { click: function () { X.touch(); if (!tl.auto) X.tlGo(i); } } },
             el('span', { class: 'tl-dot', text: st[i] === 'done' ? '✓' : st[i] === 'locked' ? '🔒' : '' }), el('span', { class: 'tl-text', text: m }));
         })));
     }
@@ -136,9 +136,9 @@
         var key = L.promptKey(state);
         stack.appendChild(el('div', { class: 'panel-card' }, el('div', { class: 'obs-head', text: APP.stageTitle }), el('div', { class: 'stage-line', text: stageName() })));
         if (state.phase === PH.place) stack.appendChild(X.button(MD.buttons.start, 'btn-orange', function () { X.advance(); }, !L.canStart(state)));      // the buttons come first so they are never hidden
-        else if (L.canAdvance(state) && !X.busy && !(X.tl && X.tl.busy) && state.phase !== PH.fertilize) {
-          if (state.phase !== PH.zygote) stack.appendChild(el('div', { class: 'panel-card task-card' }, el('p', { class: 'task-text', text: MD.msg.phaseDone })));
-          stack.appendChild(X.button(state.phase === PH.zygote ? MD.buttons.embryo : APP.next, 'btn-orange', function () { X.advance(); }));
+        else if (L.canAdvance(state) && !X.busy && !(X.tl && X.tl.busy) && (state.phase < PH.fertilize || state.phase > PH.adult)) {     // from the zygote to the adult it moves on by itself
+          stack.appendChild(el('div', { class: 'panel-card task-card' }, el('p', { class: 'task-text', text: MD.msg.phaseDone })));
+          stack.appendChild(X.button(APP.next, 'btn-orange', function () { X.advance(); }));
         }
         if (key && !X.busy && key !== 'startTask') stack.appendChild(el('div', { class: 'panel-card task-card' }, el('p', { class: 'task-text', text: X.msgFor(key) })));
         if (X.tl) stack.appendChild(timelineCard());
@@ -149,13 +149,24 @@
     }
     X.refresh = function () {
       UI.setProgress(MD.steps, L.stepStates(state));
-      UI.setCard('male', { ghost: state.malePlaced }); UI.setCard('female', { ghost: state.femalePlaced }); UI.setCard('lens', { ghost: Lab.lens.active() });
+      UI.setCard('male', { ghost: state.malePlaced }); UI.setCard('female', { ghost: state.femalePlaced });
       renderPanel(); Lab.loop.wake();
     };
 
     /* ------------------------------------------------------------------ the timeline the growing stages use: cfg = {apply(t), arrive(i, again), t0} */
     X.tlBegin = function (key, cfg) { X.tl = { key: key, cfg: cfg, t: cfg.t0 == null ? 0 : cfg.t0, cur: -1, busy: false, warned: 0 }; cfg.apply(X.tl.t); X.refresh(); };
     X.tlEnd = function () { X.tl = null; X.refresh(); };
+    /* plays a whole timeline by itself: every mark in turn, a pause on each (2026-12-09). Resolves when the last mark has been seen. */
+    X.tlRun = async function (key, cfg, pause) {
+      X.tlBegin(key, cfg); X.tl.auto = true; var tl = X.tl;
+      for (var i = 0; i < MD.marks[key].length; i++) {
+        while (!X.gone && X.tl === tl && (tl.busy || X.busy)) await X.wait(0.2);
+        if (X.gone || X.tl !== tl) return;
+        await X.tlGo(i); await X.wait(pause == null ? 2.2 : pause);
+      }
+    };
+    /* after a pause, the next phase starts by itself (used from the zygote to the adult) */
+    X.autoNext = function (secs) { return X.wait(secs).then(function () { if (!X.gone && L.canAdvance(state)) X.advance(); }); };
     X.tlGo = function (i) {
       var tl = X.tl; if (!tl || tl.busy || X.busy) return Promise.resolve();
       var r = L.decideMark(state, tl.key, i);
@@ -175,27 +186,8 @@
       UI.caption(state.phase >= PH.identify && state.phase <= PH.adult ? MD.stageTitles[state.phase - 1] : '', { ms: 1600, cls: 'day' });
     };
 
-    /* ------------------------------------------------------------------ the magnifier */
-    function clearLensTag() { if (X.lensTag) { X.lensTag.remove(); X.lensTag = null; } }
-    X.closeLens = function () { Lab.lens.hide(); clearLensTag(); };
-    X.drops.lens = function (id, zid) {
-      if (X.busy) return { ok: false, message: APP.busy };
-      var t = zid && X.targets[zid] && X.targets[zid]() ? zid : null, r = L.decideLens(state, t);
-      if (!r.ok) return { ok: false, message: X.msgFor(r.msg) };
-      var early = L.lensEarly(state, t), res = L.applyLens(state, t);
-      showLens(t); if (res.credit && X.lensHooks[res.credit]) X.lensHooks[res.credit](res.credit); else if (X.lensHooks[t]) X.lensHooks[t](null, early);
-      if (early && !res.credit) X.toast(X.msgFor(early), { type: 'info', ms: 5200 });
-      X.refresh(); return { ok: true };
-    };
-    function showLens(t) {
-      var pt = X.lensPoint[t] || function () { var b = X.targets[t](); return b.getCenter(new T.Vector3()); };
-      Lab.audio.play('pop'); clearLensTag();
-      Lab.lens.show({ world: pt, radius: 130, viewSize: X.lensSize[t] || 1.6, distance: 3.2, onClose: function () { clearLensTag(); X.refresh(); } });
-      X.toast(APP.lensOn, { type: 'info', ms: 3200 });
-    }
-    TARGETS.forEach(function (name) {
-      Lab.drag.addZone({ id: name, label: '', pad: 12, priority: 8, rect: function () { var b = X.targets[name] && X.targets[name](); return b ? Lab.stage.rectOf(b, 0) : null; }, accepts: function (it) { return it.id === 'lens'; } });
-    });
+    /* ------------------------------------------------------------------ the magnifier: none since 2026-12-09; closeLens stays so the stages can call it safely */
+    X.closeLens = function () { Lab.lens.hide(); };
 
     /* ------------------------------------------------------------------ drops and clicks are routed to the stage that owns them */
     Lab.drag.setHandler({ onStart: X.touch, onDrop: function (item, hits) { X.touch(); return handleDrop(item.id, hits[0] || null); } });
@@ -217,7 +209,7 @@
     /* the little hint: a card pulses when the student waits */
     hintTimer = setInterval(function () {
       if (X.busy || performance.now() - X.lastAction < 10000 || state.complete) return;
-      var k = L.promptKey(state), id = k === 'placeMaleTask' ? 'male' : k === 'placeFemaleTask' ? 'female' : /LensTask$/.test(k || '') ? 'lens' : null;
+      var k = L.promptKey(state), id = k === 'placeMaleTask' ? 'male' : k === 'placeFemaleTask' ? 'female' : null;
       if (id) UI.setCard(id, { pulse: true });
     }, 1000);
     var stopTick = Lab.loop.add(function (dt, time) { X.ticks.forEach(function (f) { f(dt, time); }); }, { ambient: true });
@@ -225,7 +217,7 @@
     (Lab.exp8mods || []).forEach(function (m) { m(X); });
     X.refresh(); Lab.loop.wake();
     return {
-      dispose: function () { clearInterval(hintTimer); stopTick(); X.disposers.forEach(function (f) { f(); }); Lab.stage.afterRender = null; },
+      dispose: function () { X.gone = true; clearInterval(hintTimer); stopTick(); X.disposers.forEach(function (f) { f(); }); Lab.stage.afterRender = null; },
       api: { state: function () { return state; }, X: X, drop: handleDrop, busy: function () { return X.busy; } }
     };
   }

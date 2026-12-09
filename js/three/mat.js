@@ -64,9 +64,6 @@
     return tex(c);
   }
 
-  function drawWoodV() {
-    var t = drawWood(); t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; return t;
-  }
 
   /* Grey bump maps (white = raised). They add small surface relief under the light without extra geometry. */
   function drawGrainBump(seed, n, rmin, rmax, base) {
@@ -76,81 +73,9 @@
     return tex(c, { linear: true, repeat: [1, 1] });
   }
 
-  function drawGrass() {
-    var S = 1024, c = mk(S, S), g = c.getContext('2d'), R = U.rng(11);
-    g.fillStyle = '#7fae5a'; g.fillRect(0, 0, S, S);
-    for (var i = 0; i < 60; i++) { // soft patches: darker clover, lighter dry grass
-      var x = R() * S, y = R() * S, rr = 80 + R() * 200, k = R();
-      var gr = g.createRadialGradient(x, y, 2, x, y, rr);
-      gr.addColorStop(0, k < 0.45 ? 'rgba(52,98,40,0.30)' : k < 0.8 ? 'rgba(196,208,118,0.26)' : 'rgba(150,140,90,0.18)');
-      gr.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
-    }
-    var cols = ['#5d8f45', '#6e9e50', '#86b25e', '#9cc06a', '#4f7d3c', '#b2c97a', '#3f6b33'];
-    g.lineCap = 'round';
-    for (i = 0; i < 16000; i++) {
-      var bx = R() * S, by = R() * S, len = 5 + R() * 11, ang = -1.57 + (R() - 0.5) * 1.1;
-      g.strokeStyle = cols[(R() * cols.length) | 0]; g.globalAlpha = 0.35 + R() * 0.45; g.lineWidth = 0.8 + R() * 1.5;
-      g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + Math.cos(ang) * len * 0.5 + (R() - 0.5) * 3, by + Math.sin(ang) * len * 0.5, bx + Math.cos(ang) * len, by + Math.sin(ang) * len); g.stroke();
-    }
-    g.globalAlpha = 1;
-    noiseSpeckles(g, S, S, R, 500, ['#f4f0d8', '#e9d77a', '#d7c9e8'], 0.8, 1.8, 0.5); // tiny clover flowers
-    return tex(c, { repeat: [22, 22] });
-  }
 
-  /* Leafy canopy texture for hedges and tree crowns: many small leaves in light and shade. */
-  function drawFoliage() {
-    var S = 512, c = mk(S, S), g = c.getContext('2d'), R = U.rng(23);
-    g.fillStyle = '#d6d6d6'; g.fillRect(0, 0, S, S);
-    for (var i = 0; i < 1500; i++) {
-      var x = R() * S, y = R() * S, l = 9 + R() * 12, a = R() * 6.283, v = (178 + R() * 77) | 0;
-      g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
-      g.beginPath(); g.ellipse(x, y, l, l * 0.42, a, 0, 6.283); g.fill();
-      g.strokeStyle = 'rgba(0,0,0,0.08)'; g.lineWidth = 0.8;
-      g.beginPath(); g.moveTo(x - Math.cos(a) * l, y - Math.sin(a) * l); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
-    }
-    return tex(c, { repeat: [1, 1] });
-  }
 
-  /* Tree bark: vertical ridges. */
-  function drawBark() {
-    var W = 256, H = 512, c = mk(W, H), g = c.getContext('2d'), R = U.rng(31);
-    g.fillStyle = '#8a6a4c'; g.fillRect(0, 0, W, H);
-    for (var i = 0; i < 140; i++) {
-      var x = R() * W, w = 2 + R() * 7, v = R() < 0.5;
-      g.strokeStyle = v ? 'rgba(60,40,26,0.55)' : 'rgba(176,150,120,0.35)'; g.lineWidth = w;
-      g.beginPath(); g.moveTo(x, 0);
-      for (var y = 0; y <= H; y += 24) g.lineTo(x + Math.sin(y * 0.03 + i) * 4 + (R() - 0.5) * 3, y);
-      g.stroke();
-    }
-    return tex(c, { repeat: [2, 1] });
-  }
 
-  function drawSky() {
-    var W = 512, H = 512, c = mk(W, H), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, '#91c5da'); gr.addColorStop(0.34, '#c6e0e1'); gr.addColorStop(0.65, '#f2e4c8');
-    gr.addColorStop(1, '#e5d2ad');
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    var sun = g.createRadialGradient(416, 86, 5, 416, 86, 86);
-    sun.addColorStop(0, 'rgba(255,244,198,0.9)'); sun.addColorStop(0.56, 'rgba(255,233,173,0.52)'); sun.addColorStop(1, 'rgba(255,233,173,0)');
-    g.fillStyle = sun; g.fillRect(320, 0, 192, 182);
-    g.fillStyle = 'rgba(255,239,190,0.62)'; g.beginPath(); g.arc(416, 86, 30, 0, 6.283); g.fill();
-    function cloud(x, y, scale) {
-      g.fillStyle = 'rgba(108,139,145,0.08)';
-      [[0, 8, 40, 20], [28, 0, 38, 28], [58, 9, 44, 21], [28, 14, 58, 22]].forEach(function (b) {
-        g.beginPath(); g.ellipse(x + b[0] * scale, y + b[1] * scale, b[2] * scale, b[3] * scale, 0, 0, 6.283); g.fill();
-      });
-      g.fillStyle = 'rgba(255,252,239,0.66)';
-      [[0, 3, 38, 18], [27, -5, 35, 25], [58, 4, 41, 18], [28, 10, 56, 20]].forEach(function (b) {
-        g.beginPath(); g.ellipse(x + b[0] * scale, y + b[1] * scale, b[2] * scale, b[3] * scale, 0, 0, 6.283); g.fill();
-      });
-    }
-    cloud(54, 118, 0.72); cloud(250, 54, 0.48); cloud(286, 187, 0.62);
-    g.globalAlpha = 0.24; g.fillStyle = '#fff7df';
-    for (var i = 0; i < 8; i++) { g.beginPath(); g.ellipse(70 + i * 58, 268 + Math.sin(i * 1.5) * 14, 54, 13, 0, 0, 6.283); g.fill(); }
-    g.globalAlpha = 1;
-    return tex(c);
-  }
 
   /* The garden photo behind every experiment (Lab.assets.gardenBg, embedded as text so file:// works).
      It is drawn a little blurred, so the experiment in front stays the sharp centre of attention.
@@ -255,12 +180,6 @@
     var t = tex(c); t.userData.bumpScale = 1.2; return t;
   }
 
-  function drawNoise(seed, base, spread) {
-    var c = mk(128, 128), g = c.getContext('2d'), R = U.rng(seed);
-    g.fillStyle = base; g.fillRect(0, 0, 128, 128);
-    noiseSpeckles(g, 128, 128, R, 900, ['#ffffff', '#000000', '#888888'], 0.5, 2.6, spread);
-    return tex(c, { repeat: [2, 2] });
-  }
 
   /* Soil / gravel, painted per state. kind: 'face' (the cut side of the pot, darker at the bottom) or 'top'. */
   var SOIL = {
@@ -412,11 +331,6 @@ function drawFur() {
     textTexture: textTexture,
     tex: {
       wood: function () { return once('wood', function () { var t = drawWood(); t.userData.bumpScale = 0.9; return t; }); },
-      woodV: function () { return once('woodV', function () { var t = drawWoodV(); t.userData.bumpScale = 0.9; return t; }); },
-      grass: function () { return once('grass', drawGrass); },
-      foliage: function () { return once('foliage', drawFoliage); },
-      bark: function () { return once('bark', function () { var t = drawBark(); t.userData.bumpScale = 2.5; return t; }); },
-      sky: function () { return once('sky', drawSky); },
       gardenPhoto: function () { return once('gardenPhoto', drawGardenPhoto); },
       tableTop: function () { return once('tableTop', drawTableTop); },
       tableApron: function () { return once('tableApron', drawTableApron); },
@@ -433,7 +347,6 @@ function drawFur() {
         t.userData.bump = once('terraBump', function () { var b = drawGrainBump(61, 1800, 0.4, 1.6); b.repeat.set(2, 2); b.wrapS = b.wrapT = T.RepeatWrapping; return b; });
         t.userData.bumpScale = 0.5; return t;
       }); },
-      plastic: function () { return once('plastic', function () { return drawNoise(33, '#f2f2f2', 0.25); }); },
       condensation: function () { return once('cond', drawCondensation); },
       bedding: function () { return once('bedding', drawBedding); }
     }

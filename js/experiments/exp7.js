@@ -34,7 +34,12 @@
     };
     var timed = [], hintTimer = null;
     X.spot = {                                                       // places in the garden (world coordinates)
-      perch: function (u) { return hp.branchAt(u).add(V(0, 0.16, PZ)); },
+      /* a point on the perch branch (its centre line) and the place for a butterfly there: its feet (Mo.BUTTERFLY_FEET below its centre) on top of the branch,
+         whose radius goes from 0.07 at the stem to 0.03 at the tip */
+      branch: function (u) { return hp.branchAt(u).add(V(0, 0, PZ)); },
+      perch: function (u, scale) { return hp.branchAt(u).add(V(0, Mo.BUTTERFLY_FEET * (scale || 1) + 0.07 - 0.04 * u, PZ)); },
+      /* the u on the perch branch whose point is nearest to world x */
+      uAtX: function (x) { var best = 0, d = 1e9; for (var i = 0; i <= 100; i++) { var dd = Math.abs(hp.branchAt(i / 100).x - x); if (dd < d) { d = dd; best = i / 100; } } return best; },
       hang: function (u) { return hp.branchAt(u).add(V(0, -0.03, PZ)); },
       leafTop: function (s, w) { return V(1.0 + s * 2.5, 1.75 - 0.225 * s * s + 0.01, PZ + 0.16 + w); },
       egg: V(2.55, 1.655, PZ + 0.3), flower: hp.flowerAt.clone().add(V(0, 0, PZ)),
@@ -70,7 +75,7 @@
       var g = b.group, d = ((yaw - g.rotation.y + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
       return Lab.tween.to(g.rotation, { y: g.rotation.y + d }, secs || 0.5, { ease: 'inOutCubic' }).promise;
     };
-    X.newButterfly = function (sex) { var b = Mo.butterfly(sex); b.group.rotation.order = 'YXZ'; scene.add(b.group); X.bf.push(b); return b; };
+    X.newButterfly = function (sex, o) { var b = Mo.butterfly(sex, o); b.group.rotation.order = 'YXZ'; scene.add(b.group); X.bf.push(b); return b; };
     X.button = function (text, cls, fn, locked) {
       return el('button', { class: 'btn ' + (cls || 'btn-orange') + ' panel-btn' + (locked ? ' locked' : ''), text: text, attrs: locked ? { title: MD.msg.locked } : {},
         on: { click: function () { X.touch(); if (locked) { X.toast(MD.msg.locked, { type: 'warn' }); Lab.audio.play('wrong'); } else fn(); } } });
@@ -99,7 +104,7 @@
         if (key && !X.busy) stack.appendChild(el('div', { class: 'panel-card task-card' }, el('p', { class: 'task-text', text: X.msgFor(key) })));
         stack.appendChild(el('div', { class: 'panel-card' }, el('div', { class: 'obs-head', text: APP.stageTitle }), el('div', { class: 'stage-line', text: X.stageName() })));
         if (state.eggLaid) stack.appendChild(X.timeCard());
-        var marks = [[state.eggObserved, MD.marks.eggs], [state.larvaFed, MD.marks.fed], [state.pupaObserved, MD.marks.pupa], [state.cutawayObserved, MD.marks.inside]].filter(function (m) { return m[0]; });
+        var marks = [[state.eggObserved, MD.marks.eggs], [state.larvaFed, MD.marks.fed], [state.pupaObserved, MD.marks.pupa]].filter(function (m) { return m[0]; });
         if (marks.length) stack.appendChild(el('div', { class: 'panel-card' }, el('div', { class: 'marks' }, marks.map(function (m) { return el('span', { class: 'mark-chip done', text: m[1] }); }))));
         if (X.note) stack.appendChild(el('div', { class: 'panel-card task-card' }, el('p', { class: 'task-text', text: X.note })));
         X.panelHooks.forEach(function (fn) { fn(stack); });

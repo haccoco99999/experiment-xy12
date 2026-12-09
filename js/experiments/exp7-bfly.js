@@ -2,7 +2,7 @@
    and they mate (7); a diagram screen shows the fertilization (8–9); the female is dragged from the tray to the leaf, hangs under it and lays the eggs (10–11). */
 (Lab.exp7mods = Lab.exp7mods || []).push(function (X) {
   'use strict';
-  var T = X.T, U = X.U, L = X.L, MD = X.MD, APP = X.APP, UI = X.UI, state = X.state, V = X.V, el = U.el;
+  var T = X.T, U = X.U, Mo = X.Mo, L = X.L, MD = X.MD, APP = X.APP, UI = X.UI, state = X.state, V = X.V, el = U.el;
   var male = null, female = null, tags = {};
   function mid() { return male.group.position.clone().lerp(female.group.position, 0.5); }
 
@@ -52,18 +52,20 @@
     X.busy--; X.refresh();
   }
 
-  /* ---------------- mating (md 7): the male comes close, they face each other, a short animation with a heart between them ---------------- */
+  /* ---------------- mating (md 7): as real butterflies do, they sit back to back on the branch, facing away from each other, the tips of their
+     abdomens joined, the wings closed over their backs (the female's a little more open, so the wings do not cut through each other). A heart between them. ---------------- */
   async function mate() {
     X.busy++; X.touch(); L.applyMating(state); X.refresh();
-    var target = female.group.position.clone().add(V(-1.4, 0.02, 0));
+    var gap = -male.tail - female.tail - 0.01, target = X.spot.perch(X.spot.uAtX(female.group.position.x - gap));
+    target.x = female.group.position.x - gap;
     await X.fly(male, [male.group.position.clone(), target.clone().add(V(-0.3, 0.35, 0.2)), target], 1.1, 'perch');
     await Promise.all([X.turn(male, Math.PI, 0.5), X.turn(female, 0, 0.5)]);
-    male.mode = female.mode = 'tremble';
+    male.mode = female.mode = 'hold'; male.hold = 1.55; female.hold = 1.25;
     tags.pair.setVisible(false);
     X.tag(MD.labels.mating, function () { return mid().add(V(0, 1.0, 0)); }, 'place', 3600); X.tag('💞', function () { return mid().add(V(0, 0.6, 0)); }, 'love', 3600);
     Lab.fx.sparkles(X.scene, mid().add(V(0, 0.3, 0)), 0xff8fb8, 14); Lab.audio.play('ok'); X.toast(MD.right.mate, { type: 'ok', ms: 5600 });
     await X.wait(3.6);
-    male.mode = female.mode = 'perch'; X.busy--; fertilization();
+    X.busy--; fertilization();                                       // they stay joined, wings closed, until the female flies off to lay the eggs
   }
 
   /* ---------------- the fertilization screen (md 8–9): a diagram, the sperm swims to the egg, they join ---------------- */
@@ -90,10 +92,10 @@
   /* ---------------- egg laying (md 10–11): the female flies under the leaf, her wings tremble, a cluster of eggs appears, she flies away ---------------- */
   async function layEggs() {
     X.busy++; UI.setCard('female', { ghost: true }); tags.pair.setVisible(false); X.touch();
-    var b = female, from = b.group.position.clone(), egg = X.spot.egg, under = V(egg.x - 0.05, egg.y - 0.3, egg.z + 0.08);
+    var b = female, from = b.group.position.clone(), egg = X.spot.egg, under = V(egg.x - b.tail - 0.04, egg.y - Mo.BUTTERFLY_FEET - 0.02, egg.z + 0.02);   // upside down under the leaf: feet on it, abdomen tip at the eggs
     X.shot('under', 1300); X.toast(MD.right.layStart, { type: 'info', ms: 5600 });
     await X.fly(b, [from, from.clone().lerp(under, 0.5).add(V(0.5, 0.4, 1.0)), under.clone().add(V(0.4, -0.15, 1.0)), under], 2.6, 'tremble');
-    await Lab.tween.to(b.group.rotation, { x: Math.PI, z: 0 }, 0.5, { ease: 'inOutCubic' }).promise;
+    b.mode = 'hold'; b.hold = 1.3; await Lab.tween.to(b.group.rotation, { x: Math.PI, y: 0, z: 0 }, 0.6, { ease: 'inOutCubic' }).promise;
     await X.wait(0.8);
     X.eggs = X.Mo.eggs(); X.eggs.group.position.copy(egg); X.eggs.group.scale.setScalar(0.01); X.scene.add(X.eggs.group);
     Lab.tween.value(0.9, function (k) { b.group.rotation.z = 0.14 * Math.sin(k * 20); }, { ease: Lab.tween.ease.linear });

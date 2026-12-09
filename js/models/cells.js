@@ -1,8 +1,8 @@
 /* Cell-stage models for Experiment 8 (drawn far bigger than life, in soft colours, nothing scary).
    • Mo.sperm(): a head and a tail that waves; the nose points to +x; api.update(time) waves the tail.
-   • Mo.egg(): a big round egg with a clear shell and a nucleus; setGlow(k) lights it, setZygote(k) turns it into the zygote (k = 1): brighter shell, bigger nucleus.
+   • Mo.egg(): a big round egg: a clear outer coat, smooth cytoplasm, a nucleus with a nucleolus (no small grains); setGlow(k) lights it, setZygote(k) turns it into the zygote (k = 1): brighter shell, bigger nucleus.
    • Mo.embryo(): setT(t), t = 0 one small cell … 3 a curled body with a head (day 35).
-   • Mo.fetus(): setStage(k), k = 0 (day 45) … 2 (day 110). Shows a simple whole-piglet model without internal organs. */
+   • Mo.fetus(): setStage(k), k = 0 (day 45) … 2 (day 110). Shows a simple whole-piglet model without internal organs; near birth the tail is tucked against the body. */
 (function (Lab) {
   'use strict';
   var T = window.THREE, M = Lab.mat, P = Lab.prim, U = Lab.util, Mo = Lab.models;
@@ -32,20 +32,20 @@
   };
 
   /* ---------------------------------------------------------------- egg and zygote */
-  Mo.egg = function () {
+  Mo.egg = function () {             // since 2026-12-09 one big clean cell: no small grains around it (the user found them confusing)
     var g = new T.Group(); g.name = 'egg';
-    var shellMat = M.clearPlastic({ color: 0xffc7d9, opacity: 0.32 }), shell = new T.Mesh(new T.SphereGeometry(1, 32, 24), shellMat); shell.renderOrder = 4; g.add(shell);
-    var cytoMat = M.std(0xffe0cc, { roughness: 0.5, transparent: true, opacity: 0.5, depthWrite: false }), cyto = new T.Mesh(new T.SphereGeometry(0.84, 28, 20), cytoMat); cyto.renderOrder = 2; g.add(cyto);
-    var R = U.rng(41), grMat = M.std(0xff9f78, { roughness: 0.6 });
-    for (var i = 0; i < 18; i++) { var a = R() * 6.283, b = Math.acos(2 * R() - 1), r = 0.78 * Math.cbrt(R()), m = ell(0.07, 0.07, 0.07, grMat); m.position.set(r * Math.sin(b) * Math.cos(a), r * Math.cos(b), r * Math.sin(b) * Math.sin(a)); g.add(m); }
-    var nucMat = M.std(0xc76ba7, { roughness: 0.4 }), nuc = new T.Mesh(new T.SphereGeometry(0.3, 20, 14), nucMat); nuc.position.set(0.15, 0.05, 0.3); g.add(nuc);
+    var shellMat = M.clearPlastic({ color: 0xffd3e2, opacity: 0.38 }), shell = new T.Mesh(new T.SphereGeometry(1, 40, 28), shellMat); shell.renderOrder = 4; g.add(shell);   // the clear outer coat
+    var rimMat = new T.MeshBasicMaterial({ color: 0xffeef4, transparent: true, opacity: 0.55, side: T.BackSide, depthWrite: false, fog: false }), rim = new T.Mesh(new T.SphereGeometry(1.035, 40, 28), rimMat); rim.renderOrder = 3; rim.userData.noPick = true; g.add(rim);
+    var cytoMat = M.std(0xffe6d2, { roughness: 0.45, transparent: true, opacity: 0.82, depthWrite: false, emissive: 0xffd9c0, emissiveIntensity: 0.18 }), cyto = new T.Mesh(new T.SphereGeometry(0.86, 36, 26), cytoMat); cyto.renderOrder = 2; g.add(cyto);
+    var nucMat = M.std(0xc76ba7, { roughness: 0.35, transparent: true, opacity: 0.9 }), nuc = new T.Mesh(new T.SphereGeometry(0.3, 28, 20), nucMat); nuc.position.set(0.15, 0.05, 0.36); nuc.renderOrder = 5; g.add(nuc);
+    var dotMat = M.std(0x7d3470, { roughness: 0.4 }), dot = new T.Mesh(new T.SphereGeometry(0.09, 16, 12), dotMat); dot.position.set(0.06, 0.04, 0.12); nuc.add(dot);   // the nucleolus inside the nucleus
     var halo = glowSprite(0xffe9a0, 3.4); g.add(halo);
-    var c0 = new T.Color(0xc76ba7), c1 = new T.Color(0x8e4bd0), p0 = V(0.15, 0.05, 0.3);
+    var c0 = new T.Color(0xc76ba7), c1 = new T.Color(0x8e4bd0), p0 = V(0.15, 0.05, 0.36);
     var api = {
       group: g, shell: shell,
-      setGlow: function (k) { halo.material.opacity = 0.85 * cl(k); halo.scale.setScalar(3.2 + 0.7 * cl(k)); cytoMat.emissive.setHex(0xffe0a0); cytoMat.emissiveIntensity = 0.35 * cl(k); Lab.loop.wake(); },
+      setGlow: function (k) { halo.material.opacity = 0.85 * cl(k); halo.scale.setScalar(3.2 + 0.7 * cl(k)); cytoMat.emissive.setHex(k > 0 ? 0xffe0a0 : 0xffd9c0); cytoMat.emissiveIntensity = 0.18 + 0.3 * cl(k); Lab.loop.wake(); },
       setZygote: function (k) {
-        k = cl(k); nucMat.color.copy(c0).lerp(c1, k); nuc.scale.setScalar(1 + 0.45 * k); nuc.position.lerpVectors(p0, V(0, 0, 0.3), k); shellMat.opacity = 0.32 + 0.2 * k; Lab.loop.wake();
+        k = cl(k); nucMat.color.copy(c0).lerp(c1, k); nuc.scale.setScalar(1 + 0.45 * k); nuc.position.lerpVectors(p0, V(0, 0, 0.32), k); shellMat.opacity = 0.38 + 0.18 * k; Lab.loop.wake();
       }
     };
     return api;
@@ -100,15 +100,18 @@
     var legs = [[0.55, -0.42, 0.3, 0.5], [0.55, -0.42, -0.3, 0.5], [-0.55, -0.4, 0.34, -0.4], [-0.55, -0.4, -0.34, -0.4]].map(function (p) {
       var l = new T.Mesh(new T.CylinderGeometry(0.085, 0.07, 0.5, 8), skin); l.position.set(p[0], p[1], p[2]); l.rotation.z = p[3]; l.castShadow = true; g.add(l); return l;
     });
-    var tc = new T.CatmullRomCurve3([V(-0.8, 0.06, 0), V(-1.1, -0.02, 0.05), V(-1.3, -0.3, 0.1), V(-1.2, -0.62, 0.05)]), tube = new P.TubeGeo(10, 8);
-    tube.update(tc.getPoints(10), function (t) { return 0.09 - 0.05 * t; });
+    /* the tail sticks out early on; near birth (k from 1.3 to 2) it curls down and in, tucked against the rump and between the hind legs */
+    var OPEN = [V(-0.8, 0.06, 0), V(-1.1, -0.02, 0.05), V(-1.3, -0.3, 0.1), V(-1.2, -0.62, 0.05)], TUCK = [V(-0.8, 0.06, 0), V(-0.95, -0.12, 0.12), V(-0.86, -0.38, 0.22), V(-0.62, -0.5, 0.24)];
+    var tc = new T.CatmullRomCurve3(OPEN.map(function (p) { return p.clone(); })), tube = new P.TubeGeo(10, 8);
+    function tailTo(k) { tc.points.forEach(function (p, i) { p.lerpVectors(OPEN[i], TUCK[i], k); }); tube.update(tc.getPoints(10), function (t) { return 0.09 - 0.05 * t; }); }
+    tailTo(0);
     var tail = new T.Mesh(tube.geometry, skin); g.add(tail);
     var api = {
       group: g, stage: 0,
       setStage: function (k) {
         api.stage = k; var s = 0.6 + 0.4 * ss(0, 2, k), fine = ss(0, 1, k);
         g.scale.setScalar(s); ears.forEach(function (e) { e.scale.setScalar(0.15 + 0.85 * ss(0.2, 1.1, k)); });
-        legs.forEach(function (l) { l.scale.set(1, 0.4 + 0.6 * fine, 1); }); tail.scale.setScalar(0.45 + 0.55 * ss(0, 1.6, k));
+        legs.forEach(function (l) { l.scale.set(1, 0.4 + 0.6 * fine, 1); }); tail.scale.setScalar(0.45 + 0.55 * ss(0, 1.6, k)); tailTo(ss(1.3, 2, k));
         Lab.loop.wake();
       }
     };

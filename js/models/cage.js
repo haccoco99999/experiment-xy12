@@ -34,14 +34,21 @@
     /* clear walls: glass has no shadow and does not hide the chick */
     var glassMats = [];
     function glass(w, h, d, x, z) {
-      var mat = M.clearPlastic({ opacity: 0.16 }); glassMats.push(mat);
-      var m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.set(x, B + H / 2, z); m.renderOrder = 4; m.userData.noPick = false; g.add(m);
+      var mat = M.clearPlastic({ opacity: 0.12, roughness: 0.02, envMapIntensity: 1.7 }); glassMats.push(mat);   // clear, with a soft reflection of the garden
+      var geo = new T.BoxGeometry(w, h, d), m = new T.Mesh(geo, mat); m.position.set(x, B + H / 2, z); m.renderOrder = 4; m.userData.noPick = false; g.add(m);
+      var edge = new T.LineSegments(new T.EdgesGeometry(geo), edgeMat); edge.renderOrder = 5; edge.userData.noPick = true; m.add(edge);   // thin bright edges: the glass reads as a solid pane
     }
+    var edgeMat = new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false, fog: false });
     glass(W - 0.1, H - 0.1, 0.03, 0, D / 2 - 0.02); glass(W - 0.1, H - 0.1, 0.03, 0, -D / 2 + 0.02);
     glass(0.03, H - 0.1, D - 0.1, W / 2 - 0.02, 0); glass(0.03, H - 0.1, D - 0.1, -W / 2 + 0.02, 0);
-    [[-W / 2 + 0.55, 0.16, 0.3], [-W / 2 + 0.85, 0.07, 0.22]].forEach(function (s) {
-      var st = new T.Mesh(new T.PlaneGeometry(s[1], H - 0.6), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: s[2], depthWrite: false, fog: false }));
+    var streakMat = function (a) { return new T.MeshBasicMaterial({ map: M.tex.glow(), color: 0xffffff, transparent: true, opacity: a, depthWrite: false, fog: false, blending: T.AdditiveBlending }); };
+    [[-W / 2 + 0.55, 0.22, 0.32], [-W / 2 + 0.9, 0.09, 0.24], [W / 2 - 0.7, 0.12, 0.12]].forEach(function (s) {     // slanted soft glints, brighter in the middle
+      var st = new T.Mesh(new T.PlaneGeometry(s[1], H - 0.4), streakMat(s[2])); st.rotation.z = -0.18;
       st.position.set(s[0], B + H / 2, D / 2 + 0.004); st.renderOrder = 6; st.userData.noPick = true; g.add(st);
+    });
+    [-1, 1].forEach(function (sd) {
+      var st = new T.Mesh(new T.PlaneGeometry(0.16, H - 0.5), streakMat(0.16)); st.rotation.set(0, sd * Math.PI / 2, -0.18);
+      st.position.set(sd * (W / 2 + 0.004), B + H / 2, D / 2 - 0.6); st.renderOrder = 6; st.userData.noPick = true; g.add(st);
     });
 
     /* fogged glass (closed cage), darkness (no lamp) and hot / cold air – all only visible while > 0 */
@@ -136,8 +143,21 @@
     var bulb = new T.Mesh(new T.SphereGeometry(0.13, 16, 12), bulbMat); bulb.position.set(0, 1.9, 0.85); g.add(bulb);
     var halo = new T.Sprite(new T.SpriteMaterial({ map: M.tex.glow(), color: 0xffd66b, transparent: true, opacity: 0, depthWrite: false, fog: false }));
     halo.scale.setScalar(1.7); halo.position.copy(bulb.position); halo.renderOrder = 8; g.add(halo);
+    /* when on: a soft warm beam under the shade and a pool of warm light on the floor (looks only, never picked) */
+    var bc = document.createElement('canvas'); bc.width = 4; bc.height = 128; var bg = bc.getContext('2d'), gr = bg.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    bg.fillStyle = gr; bg.fillRect(0, 0, 4, 128);
+    var beamTex = new T.CanvasTexture(bc); beamTex.userData.own = true;             // freed with the lamp
+    var beamGeo = new T.CylinderGeometry(0.33, 0.95, 1.75, 32, 1, true); beamGeo.translate(0, -0.875, 0);
+    var beam = new T.Mesh(beamGeo, new T.MeshBasicMaterial({ map: beamTex, color: 0xffd98a, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, fog: false }));
+    beam.position.set(0, 1.84, 0.85); beam.renderOrder = 7; beam.visible = false; beam.userData.noPick = true; g.add(beam);
+    var pool = new T.Mesh(new T.PlaneGeometry(2.3, 2.3), new T.MeshBasicMaterial({ map: M.tex.glow(), color: 0xffcf73, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+    pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.012, 0.95); pool.renderOrder = 2; pool.visible = false; pool.userData.noPick = true; g.add(pool);
     g.userData.bulb = bulb.position.clone();
-    g.userData.setOn = function (k) { bulbMat.emissiveIntensity = 2.6 * U.clamp01(k); halo.material.opacity = 0.85 * U.clamp01(k); Lab.loop.wake(); };
+    g.userData.setOn = function (k) {
+      k = U.clamp01(k); bulbMat.emissiveIntensity = 2.6 * k; halo.material.opacity = 0.85 * k;
+      beam.visible = pool.visible = k > 0.001; beam.material.opacity = 0.16 * k; pool.material.opacity = 0.55 * k; Lab.loop.wake();
+    };
     return g;
   };
 

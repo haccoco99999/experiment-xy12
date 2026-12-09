@@ -207,25 +207,40 @@
       Lab.loop.wake();
     }
 
-    /* --- the plant --- */
+    /* --- the plant (2026-12-09, redrawn after the user's picture of a mung bean seedling) ---
+       Like a real mung bean seedling: two fleshy seed leaves (cotyledons) low on the stem, one opposite pair of
+       heart-shaped first leaves, then leaves with three leaflets, and a small bud of folded leaves at the tip.
+       The five leaf units keep the old order and fall-off thresholds, so Lab.logic.exp1 works unchanged. */
     var plantG = new T.Group(); plantG.position.set(0, soilTop, 0); g.add(plantG);
     var stemMat = M.std(PAL.stemGreen, { roughness: 0.55 });
     var stemTube = new P.TubeGeo(14, 8);
     var stem = new T.Mesh(stemTube.geometry, stemMat); stem.castShadow = true; plantG.add(stem);
     var bud = new T.Mesh(new T.SphereGeometry(1, 10, 8), M.std(PAL.lightGreen, { roughness: 0.6 })); bud.castShadow = true; plantG.add(bud);
-    var leafGeo = P.leaf({ length: 1, width: 1.16, cup: 0.3, tip: 0.26, shape: 'ovate' });
-    var petGeo = new T.CylinderGeometry(0.013, 0.02, 1, 6); petGeo.translate(0, 0.5, 0);
-    var LEAF_T = [0.30, 0.46, 0.62, 0.78, 0.94];
+    var heartGeo = P.leaf({ length: 1, width: 0.95, cup: 0.28, tip: 0.3, shape: 'heart' });
+    var ovateGeo = P.leaf({ length: 1, width: 0.82, cup: 0.25, tip: 0.3, shape: 'ovate' });
+    var petGeo = new T.CylinderGeometry(0.011, 0.017, 1, 6); petGeo.translate(0, 0.5, 0);
+    var cotyMat = M.std(0x9cc65a, { roughness: 0.45 });
+    var cotys = [-1, 1].map(function (sd) {                                      // the two fleshy seed leaves, half a bean each
+      var c = new T.Mesh(P.ellipsoid(0.085, 0.045, 0.06, 14), cotyMat); c.castShadow = true; plantG.add(c); return { m: c, sd: sd };
+    });
+    /* leaf units: kind 'single' (heart-shaped first leaf), 'tri' (three leaflets), 'tip' (folded young leaves) */
+    var UNITS = [{ t: 0.4, kind: 'single', yaw: 0.25 }, { t: 0.4, kind: 'single', yaw: 0.25 + Math.PI }, { t: 0.64, kind: 'tri', yaw: -1.05 }, { t: 0.84, kind: 'tri', yaw: -2.35 }, { t: 0.985, kind: 'tip', yaw: 0.9 }];
     var Rl = U.rng(77), leaves = [];
-    for (var k = 0; k < 5; k++) {
+    UNITS.forEach(function (u, k) {
       var yaw = new T.Group(), arm = new T.Group();
       var pet = new T.Mesh(petGeo, stemMat); pet.castShadow = true;
-      var lm = M.leafy(M.std(0xffffff, { map: M.tex.leaf('bean'), color: PAL.green, roughness: 0.55, side: T.DoubleSide }));
-      var blade = new T.Mesh(leafGeo, lm); blade.castShadow = true; blade.receiveShadow = true;
-      blade.rotation.y = -Math.PI / 2;
-      arm.add(pet, blade); yaw.add(arm); plantG.add(yaw);
-      leaves.push({ yaw: yaw, arm: arm, pet: pet, blade: blade, mat: lm, tone: 0.9 + Rl() * 0.14, yawAng: k * 2.4 + 0.35, fx: (Rl() - 0.5) * 0.9, fz: -0.08 - Rl() * 0.5, drop: 0.12 + k * 0.15 });
-    }
+      var lm = M.leafy(M.std(0xffffff, { map: M.tex.leaf('bean'), color: PAL.green, roughness: 0.5, side: T.DoubleSide }));
+      var blades = [];
+      function addBlade(geo, side, rel) {                                       // side: 0 the end leaflet, ±1 the side leaflets
+        var hold = new T.Group(), b = new T.Mesh(geo, lm); b.castShadow = true; b.receiveShadow = true; b.rotation.y = -Math.PI / 2;
+        hold.add(b); arm.add(hold); blades.push({ hold: hold, b: b, side: side, rel: rel });
+      }
+      if (u.kind === 'single') addBlade(heartGeo, 0, 1);
+      else if (u.kind === 'tri') { addBlade(ovateGeo, 0, 0.78); addBlade(ovateGeo, -1, 0.66); addBlade(ovateGeo, 1, 0.66); }
+      else { addBlade(ovateGeo, -1, 0.3); addBlade(ovateGeo, 1, 0.3); }
+      arm.add(pet); yaw.add(arm); plantG.add(yaw);
+      leaves.push({ yaw: yaw, arm: arm, pet: pet, blades: blades, mat: lm, kind: u.kind, t: u.t, tone: 0.9 + Rl() * 0.14, yawAng: u.yaw + (Rl() - 0.5) * 0.25, fx: (Rl() - 0.5) * 0.9, fz: -0.08 - Rl() * 0.5, drop: 0.12 + k * 0.15 });
+    });
 
     var P0 = { height: 10, leafScale: 1, leafColor: 'green', stemColor: 'stemGreen', stem: 1, droop: 0, wilt: 0, leafDrop: 0, rot: 0 };
     var cur = Object.assign({}, P0), stemPts = [], i0;
@@ -237,41 +252,53 @@
       return { x: a.x + (b.x - a.x) * fr, y: a.y + (b.y - a.y) * fr, z: a.z + (b.z - a.z) * fr };
     }
     function layoutStem() {
-      var H = cur.height * 0.1, N = 14, x = 0, y = 0, lean = 0.05, dir = 1, i, t, a;
+      var H = cur.height * 0.1, N = 14, x = 0, y = 0, z = 0, lean = 0.04, dir = 1, i, t, a;
       stemPts[0].x = 0; stemPts[0].y = 0; stemPts[0].z = 0;
-      for (i = 0; i < N; i++) {
-        t = (i + 0.5) / N; a = lean + dir * cur.droop * (0.1 + 1.55 * t * t) + Math.sin(time * 1.1 + t * 2) * 0.012 * (1 - cur.droop);
-        x += Math.sin(a) * H / N; y += Math.cos(a) * H / N;
-        stemPts[i + 1].x = x; stemPts[i + 1].y = y; stemPts[i + 1].z = 0;
+      for (i = 0; i < N; i++) {                                                 // a living stem is never quite straight: a soft S curve
+        t = (i + 0.5) / N; a = lean + 0.09 * Math.sin(t * 5.2 + 0.4) * (1 - cur.droop) + dir * cur.droop * (0.1 + 1.55 * t * t) + Math.sin(time * 1.1 + t * 2) * 0.012 * (1 - cur.droop);
+        x += Math.sin(a) * H / N; y += Math.cos(a) * H / N; z = 0.03 * Math.sin(t * 3.1);
+        stemPts[i + 1].x = x; stemPts[i + 1].y = y; stemPts[i + 1].z = z;
       }
-      var r0 = 0.05 * cur.stem;
-      stemTube.update(stemPts, function (tt) { return r0 * (1 - 0.4 * tt) + 0.004; });
-      var tip = stemPts[N]; bud.position.set(tip.x, tip.y, 0); bud.scale.setScalar(0.05 * cur.stem + 0.02);
+      var r0 = 0.042 * cur.stem;
+      stemTube.update(stemPts, function (tt) { return r0 * (1 - 0.45 * tt) + 0.004; });
+      var tip = stemPts[N]; bud.position.set(tip.x, tip.y, tip.z); bud.scale.setScalar(0.03 * cur.stem + 0.012);
       bud.visible = cur.droop < 0.9;
+      var cp = stemAt(0.05), cs = 0.75 + 0.25 * Math.min(1.4, cur.leafScale), fall = U.clamp01(cur.leafDrop / 0.12);     // the seed leaves sit just above the soil
+      cotys.forEach(function (c) {
+        c.m.visible = fall < 1; c.m.position.set(cp.x + c.sd * (0.075 + 0.04 * fall) * cs, Math.max(0.03, cp.y - 0.04 * fall), cp.z + 0.02);
+        c.m.rotation.set(0.2, 0.15 * c.sd, c.sd * (0.35 + 0.6 * cur.droop + 0.4 * fall)); c.m.scale.setScalar(cs * (1 - 0.3 * fall));
+      });
     }
     function layoutLeaves() {
       var ls = cur.leafScale, wilt = cur.wilt, droop = cur.droop;
       leaves.forEach(function (L, k) {
-        var t = LEAF_T[k], pt = stemAt(t), sz = (1.06 - 0.24 * t) * ls;
+        var t = L.t, pt = stemAt(t), sz = (1.06 - 0.24 * t) * ls;
         var f = U.clamp01((cur.leafDrop - L.drop) / 0.18);                    // fallen amount 0..1
-        var petLen = 0.28 * Math.max(0.6, ls) * (1 - 0.25 * t) + 0.05;
-        var el = U.lerp(0.5, -1.3, U.clamp01(droop * (0.75 + 0.25 * t) + wilt * 0.2));
+        var tip = L.kind === 'tip', petLen = tip ? 0.03 : (L.kind === 'tri' ? 0.3 : 0.17) * Math.max(0.6, ls) * (1 - 0.25 * t) + 0.04;
+        var el = U.lerp(tip ? 1.15 : L.kind === 'single' ? 0.55 : 0.62, -1.3, U.clamp01(droop * (0.75 + 0.25 * t) + wilt * 0.2));
         el += Math.sin(time * 1.3 + k * 1.7) * 0.03 * (1 - droop);
         L.yaw.position.set(U.lerp(pt.x, L.fx, f), U.lerp(pt.y, 0.03 + k * 0.004, f), U.lerp(pt.z, L.fz, f));
         L.yaw.rotation.y = L.yawAng + f * 1.5;
         L.arm.rotation.z = U.lerp(el - Math.PI / 2, -Math.PI / 2 + 0.08, f);
-        L.pet.scale.set(1, petLen * (1 - 0.75 * f), 1);
-        L.blade.position.y = petLen * (1 - 0.75 * f);
-        L.blade.scale.setScalar(0.76 * sz * (1 - 0.15 * f));
-        L.blade.morphTargetInfluences[0] = U.clamp01(wilt + f * 0.6);
+        var pl = petLen * (1 - 0.75 * f);
+        L.pet.scale.set(1, pl, 1);
+        L.blades.forEach(function (B) {
+          B.hold.position.y = pl;
+          B.hold.rotation.x = B.side * (tip ? 0.35 : 1.25 + 0.3 * wilt);            // side leaflets spread out from the leaf stalk
+          B.hold.rotation.y = 0.75 * Math.cos(L.yaw.rotation.y) * (1 - droop);    // turn the leaf face a little towards the viewer, so it is not seen edge-on
+          B.b.position.y = B.side ? 0.02 : (L.kind === 'tri' ? 0.05 : 0);            // the end leaflet sits on a short stalk of its own
+          B.b.scale.setScalar(0.52 * sz * B.rel * (1 - 0.15 * f));
+          B.b.morphTargetInfluences[0] = U.clamp01((tip ? 0.55 : 0) + wilt + f * 0.6);   // the tip leaves are still folded
+        });
         L.yaw.visible = true;
       });
     }
     function layoutColors() {
       var lc = col(cur.leafColor), sc = col(cur.stemColor);
-      leaves.forEach(function (L) { tmpC.setHex(lc).multiplyScalar(L.tone); L.mat.color.copy(tmpC); });
+      leaves.forEach(function (L) { tmpC.setHex(lc).multiplyScalar(L.tone); if (L.kind === 'tip') tmpC.lerp(tmpC2.setHex(PAL.lightGreen), 0.4); L.mat.color.copy(tmpC); });
       tmpC.setHex(sc); if (cur.rot > 0) tmpC.lerp(tmpC2.setHex(PAL.black), U.clamp01(cur.rot)); stemMat.color.copy(tmpC);
       bud.material.color.setHex(lc).multiplyScalar(1.1);
+      cotyMat.color.setHex(lc).lerp(tmpC2.setHex(0xc9c463), 0.45);
     }
 
     var api = {

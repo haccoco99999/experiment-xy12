@@ -29,15 +29,17 @@
       wrap.appendChild(U.el('h2', { class: 'group-title ' + g[0] }, U.el('span', { class: 'em', text: g[1] }), g[2]));
       var grid = U.el('div', { class: 'exp-grid' });
       CATALOG.filter(function (c) { return c.group === g[0]; }).forEach(function (c) {
-        var built = !!Lab.experiments[c.id];
+        var built = !!Lab.experiments[c.id], photo = Lab.assets && Lab.assets.homePhotos && Lab.assets.homePhotos[c.id];
         var btn = built
           ? U.el('a', { class: 'btn', href: '#' + c.id, text: 'Bắt đầu ▶' })
           : U.el('button', { class: 'btn btn-ghost', text: 'Sắp có', disabled: true });
         grid.appendChild(U.el('article', { class: 'exp-card ' + c.group + (built ? '' : ' soon') },
           U.el('span', { class: 'exp-num', text: String(c.n) }),
-          Lab.homeArt && Lab.homeArt[c.id]
-            ? U.el('div', { class: 'exp-art', html: Lab.homeArt[c.id] })     // layered SVG picture (js/core/home-art.js)
-            : U.el('div', { class: 'exp-emoji', text: c.emoji }),
+          photo
+            ? U.el('div', { class: 'exp-art has-photo' }, U.el('img', { class: 'exp-photo', src: photo, alt: c.sub, draggable: 'false', decoding: 'async' }))   // photo with its background removed (js/core/home-photos.js)
+            : Lab.homeArt && Lab.homeArt[c.id]
+              ? U.el('div', { class: 'exp-art', html: Lab.homeArt[c.id] })     // layered SVG picture (js/core/home-art.js)
+              : U.el('div', { class: 'exp-emoji', text: c.emoji }),
           U.el('h3', { class: 'exp-title', text: c.title }),
           U.el('div', { class: 'exp-sub', text: c.sub }),
           btn));
@@ -46,8 +48,17 @@
     });
     wrap.appendChild(U.el('p', { class: 'home-foot', text: 'Kéo – thả dụng cụ, quan sát và rút ra kết luận. Không có điểm số, em cứ thoải mái thử nhé!' }));
     U.clear(els.home); els.home.appendChild(wrap);
+    /* the card pictures move only while they can be seen (scrolled into view) */
+    if (window.IntersectionObserver) {
+      if (homeObserver) homeObserver.disconnect();
+      homeObserver = new IntersectionObserver(function (list) {
+        list.forEach(function (en) { en.target.classList.toggle('offscreen', !en.isIntersecting); });
+      }, { rootMargin: '80px' });
+      els.home.querySelectorAll('.exp-card').forEach(function (c) { homeObserver.observe(c); });
+    }
   }
 
+  var homeObserver = null;
   function cleanup() {
     if (app.current && app.current.inst && app.current.inst.dispose) { try { app.current.inst.dispose(); } catch (e) { console.error(e); } }
     app.current = null;

@@ -10,10 +10,10 @@ function cells() { const s = identify(); L.applyIdentify(s, 'male'); L.applyIden
 function fertilize() { const s = cells(); L.observeCell(s, 'sperm'); L.observeCell(s, 'egg'); L.applyCell(s, 'sperm'); L.applyCell(s, 'egg'); assert.ok(L.advance(s)); return s; }
 function zygote() { const s = fertilize(); L.applyFertilize(s); assert.ok(L.advance(s)); return s; }
 function marks(s, tl) { for (let i = 0; i < L.TL[tl]; i++) L.applyMark(s, tl, i); }
-function embryo() { const s = zygote(); L.applyLens(s, 'zygote'); L.applyZygoteClick(s); assert.ok(L.advance(s)); return s; }
-function fetus() { const s = embryo(); marks(s, 'embryo'); L.applyLens(s, 'embryo'); assert.ok(L.advance(s)); return s; }
-function kitten() { const s = fetus(); marks(s, 'fetus'); L.applyLens(s, 'fetus'); assert.ok(L.advance(s)); return s; }
-function growth() { const s = kitten(); L.applyKitten(s); L.applyLens(s, 'kitten'); assert.ok(L.advance(s)); return s; }
+function embryo() { const s = zygote(); assert.ok(L.advance(s)); return s; }
+function fetus() { const s = embryo(); marks(s, 'embryo'); assert.ok(L.advance(s)); return s; }
+function kitten() { const s = fetus(); marks(s, 'fetus'); assert.ok(L.advance(s)); return s; }
+function growth() { const s = kitten(); assert.ok(L.applyBirth(s)); assert.ok(L.advance(s)); return s; }
 function adult() { const s = growth(); marks(s, 'growth'); assert.ok(L.advance(s)); return s; }
 function sort() { const s = adult(); marks(s, 'adult'); assert.ok(L.advance(s)); return s; }
 
@@ -64,22 +64,12 @@ test('fertilization: far shows the md sentence, near works once, a click on the 
   assert.strictEqual(L.stepStates(s)[2], 'done'); assert.strictEqual(L.advance(s), true); assert.strictEqual(s.phase, PH.zygote);
 });
 
-test('zygote: the glass must be on it (md sentences), then a click on it opens the development button', () => {
+test('zygote (2026-12-09, no magnifier): it is ready as soon as fertilization happened; from here on the program runs it and the task is only to watch', () => {
   const s = zygote();
-  assert.strictEqual(L.promptKey(s), 'zygoteLensTask');
-  assert.deepStrictEqual(L.decideLens(s, null), { ok: false, msg: 'lensZygoteOff' });
-  assert.strictEqual(L.applyZygoteClick(s), false);                                    // not looked at yet
-  assert.strictEqual(L.decideLens(s, 'zygote').ok, true); assert.strictEqual(L.applyLens(s, 'zygote').credit, 'zygote');
-  assert.strictEqual(L.stepStates(s)[3], 'done'); assert.strictEqual(L.promptKey(s), 'zygoteClickTask'); assert.strictEqual(L.canAdvance(s), false);
-  assert.strictEqual(L.applyZygoteClick(s), true); assert.strictEqual(L.canAdvance(s), true);
-  assert.strictEqual(L.advance(s), true); assert.strictEqual(s.phase, PH.embryo);
-});
-
-test('the glass on a cat or a cell shows it but earns nothing; a wrong place shows the general sentence', () => {
-  const s = cells();
-  assert.deepStrictEqual(L.decideLens(s, null), { ok: false, msg: 'lensOff' });
-  assert.strictEqual(L.decideLens(s, 'sperm').ok, true); assert.strictEqual(L.applyLens(s, 'sperm').credit, null);
-  const z = zygote(); assert.strictEqual(L.applyLens(z, 'embryo').credit, null);       // wrong object for this phase
+  assert.strictEqual(L.promptKey(s), 'watchTask'); assert.strictEqual(L.canAdvance(s), true);
+  assert.strictEqual(L.stepStates(s)[3], 'active');                                     // HỢP TỬ is shown as the current step until the embryo starts
+  assert.strictEqual(L.advance(s), true); assert.strictEqual(s.phase, PH.embryo); assert.strictEqual(L.stepStates(s)[3], 'done');
+  assert.strictEqual(L.decideLens, undefined); assert.strictEqual(L.applyZygoteClick, undefined); assert.strictEqual(L.decideKitten, undefined);
 });
 
 test('timeline: a mark opens after the one before it was seen; a locked mark gives the md sentence', () => {
@@ -97,29 +87,20 @@ test('timeline: a mark opens after the one before it was seen; a locked mark giv
   assert.strictEqual(L.applyMark(s, 'embryo', L.TL.embryo - 1).done, true);
 });
 
-test('embryo: four marks through day 35, then the glass earns the observation credit', () => {
+test('embryo and fetus: the phase ends when all its marks have been visited (no glass any more)', () => {
   const s = embryo();
-  assert.strictEqual(L.lensEarly(s, 'embryo'), 'lensEmbryoEarly'); assert.strictEqual(L.applyLens(s, 'embryo').credit, null);
-  marks(s, 'embryo'); assert.strictEqual(L.lensEarly(s, 'embryo'), null);
-  assert.strictEqual(L.promptKey(s), 'embryoLensTask'); assert.strictEqual(L.stepStates(s)[4], 'active');
-  assert.strictEqual(L.applyLens(s, 'embryo').credit, 'embryo'); assert.strictEqual(L.stepStates(s)[4], 'done');
-  assert.strictEqual(L.advance(s), true); assert.strictEqual(s.phase, PH.fetus);
-});
-
-test('fetus: four marks through day 110 and the glass completes the phase', () => {
-  const s = fetus();
-  marks(s, 'fetus'); assert.strictEqual(L.canAdvance(s), false);                       // still no glass
-  assert.strictEqual(L.applyLens(s, 'fetus').credit, 'fetus'); assert.strictEqual(L.canAdvance(s), true); assert.strictEqual(L.stepStates(s)[5], 'done');
+  assert.strictEqual(L.promptKey(s), 'watchTask'); assert.strictEqual(L.canAdvance(s), false);
+  marks(s, 'embryo'); assert.strictEqual(L.stepStates(s)[4], 'done'); assert.strictEqual(L.advance(s), true); assert.strictEqual(s.phase, PH.fetus);
+  assert.strictEqual(L.canAdvance(s), false); marks(s, 'fetus'); assert.strictEqual(L.stepStates(s)[5], 'done');
   assert.strictEqual(L.advance(s), true); assert.strictEqual(s.phase, PH.kitten);
 });
 
-test('kitten: a click elsewhere gives the md sentence; the glass counts only after the click', () => {
+test('birth: the piglet phase ends when the birth has been shown; the birth counts once and only in its phase', () => {
+  const e = embryo(); assert.strictEqual(L.applyBirth(e), false); assert.strictEqual(e.born, false);
   const s = kitten();
-  assert.deepStrictEqual(L.decideKitten(s, false), { ok: false, msg: 'kittenOff' });
-  assert.strictEqual(L.lensEarly(s, 'kitten'), 'kittenFirst'); assert.strictEqual(L.applyLens(s, 'kitten').credit, null);
-  assert.strictEqual(L.decideKitten(s, true).action, 'kitten'); L.applyKitten(s);
-  assert.strictEqual(L.promptKey(s), 'kittenLensTask'); assert.strictEqual(L.applyLens(s, 'kitten').credit, 'kitten');
-  assert.strictEqual(L.advance(s), true); assert.strictEqual(s.phase, PH.growth);
+  assert.strictEqual(L.canAdvance(s), false); assert.strictEqual(L.promptKey(s), 'watchTask');
+  assert.strictEqual(L.applyBirth(s), true); assert.strictEqual(L.applyBirth(s), false);
+  assert.strictEqual(L.stepStates(s)[6], 'done'); assert.strictEqual(L.advance(s), true); assert.strictEqual(s.phase, PH.growth);
 });
 
 test('growth: four marks complete the single-piglet phase and open the adult timeline', () => {
@@ -155,7 +136,7 @@ test('the texts have every sentence the logic can ask for, and the right number 
   const C = global.Lab.content.exp8;
   const merge = (a, b) => { const o = Object.assign({}, a); for (const k in b) o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k]) ? merge(a[k], b[k]) : b[k]; return o; };
   const MD = merge(C.md, C.user), has = (k) => typeof MD.msg[k] === 'string' || typeof C.app[k] === 'string';
-  ['maleOff', 'femaleOff', 'identifyWrong', 'spermWrong', 'eggWrong', 'spermFar', 'eggClick', 'lensOff', 'lensZygoteOff', 'lensEmbryoEarly', 'lensFetusEarly', 'kittenFirst', 'markLocked', 'kittenOff', 'sortWrong']
+  ['maleOff', 'femaleOff', 'identifyWrong', 'spermWrong', 'eggWrong', 'spermFar', 'eggClick', 'markLocked', 'sortWrong', 'watchTask']
     .forEach((k) => assert.ok(has(k), 'missing text: ' + k));
   const states = [L.initialState(), placed(), identify(), cells(), fertilize(), zygote(), embryo(), fetus(), kitten(), growth(), adult(), sort()];
   states.forEach((s, i) => { const k = L.promptKey(s); if (k) assert.ok(has(k), 'state ' + i + ' asks for a missing text: ' + k); assert.strictEqual(L.stepStates(s).length, MD.steps.length); });

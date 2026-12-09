@@ -121,6 +121,8 @@
       hatchTask: 'Bấm ▶ CHUYỂN SANG GIAI ĐOẠN NỞ. Em có thể dùng kính lúp để nhìn cụm trứng.',
       cutTask: 'Bấm [ MẶT CẮT 3D ] để xem bên trong nhộng.',
       nectar: 'Bướm bay đến bông hoa để hút mật.',
+      /* the four moments of the emergence (2026-12-09, the user asked for a clearer emergence) */
+      emergeCrack: 'VỎ NHỘNG NỨT RA', emergeOut: 'BƯỚM CHUI RA', emergeWings: 'CÁNH NỞ RỘNG', emergeDry: 'HONG KHÔ CÁNH',
       keepGoing: 'Đợi một chút, sâu non đang lớn lên.',
       hintChain: 'Gợi ý',
       diagramTitle: 'SƠ ĐỒ TỔNG HỢP',

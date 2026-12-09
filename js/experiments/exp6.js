@@ -15,7 +15,7 @@
   var CARDS = ['s0', 's1', 's2', 's3', 'p0', 'p1', 'p2', 'p3', 'can', 'lens'];     // no soil since 2026-11-15 (scenario file, Tab 1)
   var SHOTS = {
     table: { cx: 0, cy: 1.3, cz: PZ, w: 9.4, h: 4.4, pitch: 0.4, fov: 34 },
-    pot: function (i) { return { cx: PX[i], cy: 1.5, cz: PZ, w: 3.4, h: 2.6, pitch: 0.16, fov: 34 }; }
+    pot: function (i) { return { cx: PX[i], cy: 1.65, cz: PZ, w: 3.6, h: 4.3, pitch: 0.16, fov: 34 }; }     // tall enough (2026-12-09) for the name card under the pot and the arrow label above it, clear of the panels and the back button
   };
   function V(x, y, z) { return new T.Vector3(x, y, z); }
 

@@ -16,21 +16,25 @@
     var m = new T.Mesh(tg.geometry, mat); m.castShadow = true; return m;
   }
 
-  /* one toothed leaflet, flat in the x-z plane, from the base (origin) along +x, length 1 */
+  /* one leaflet, flat in the x-z plane, from the base (origin) along +x, length 1 (2026-12-09, after the user's tomato picture):
+     a broad oval blade with a pointed tip and a saw-toothed edge (teeth point towards the tip), with the vein texture of the leaves */
   function leafletGeometry() {
-    var s = new T.Shape(), N = 16, i, t, w, pts = [];
+    var s = new T.Shape(), N = 60, i, t, w, up = [], frac;
     for (i = 0; i <= N; i++) {
-      t = i / N; w = 0.44 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.08)), 0.75) * (1 - 0.25 * t);
-      pts.push([t, w * (i % 2 ? 1 : 0.8)]);
+      t = i / N; frac = (t * 10) % 1;
+      w = 0.5 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.8)), 0.85) * (1 - 0.18 * t);
+      w *= 1 - 0.13 * frac * (t > 0.08 && t < 0.95 ? 1 : 0);                        // the teeth
+      up.push([t, w]);
     }
     s.moveTo(0, 0);
-    for (i = 1; i <= N; i++) s.lineTo(pts[i][0], pts[i][1]);
-    for (i = N - 1; i >= 1; i--) s.lineTo(pts[i][0], -pts[i][1] * (i % 3 ? 1 : 0.9));
+    for (i = 1; i <= N; i++) s.lineTo(up[i][0], up[i][1]);
+    for (i = N - 1; i >= 1; i--) s.lineTo(up[i][0], -up[i][1] * 0.96);
     s.lineTo(0, 0);
-    var g = new T.ShapeGeometry(s, 2), p = g.attributes.position;
-    for (i = 0; i < p.count; i++) {                                  // bend: the tip droops and the sides cup up a little
+    var g = new T.ShapeGeometry(s, 2), p = g.attributes.position, uv = g.attributes.uv;
+    for (i = 0; i < p.count; i++) {                                  // bend: the tip droops and the sides cup up a little; the texture's midrib runs along the leaflet
       var x = p.getX(i), y = p.getY(i);
-      p.setZ(i, -0.16 * x * x + 0.55 * y * y);
+      p.setZ(i, -0.16 * x * x + 0.45 * y * y);
+      uv.setXY(i, y + 0.5, x);
     }
     g.rotateX(-Math.PI / 2);                                         // shape y → world -z, shape z (the bend) → world y
     g.computeVertexNormals();
@@ -41,7 +45,7 @@
     var g = new T.Group(); g.name = 'tomatoPlant';
     var R = U.rng(47);
     var stemMat = M.std(0x5f9c3a, { roughness: 0.7 }), stalkMat = M.std(0x6aa843, { roughness: 0.7 });
-    var leafMats = [M.leafy(M.std(0x3f8f2f, { roughness: 0.62, side: T.DoubleSide })), M.leafy(M.std(0x4c9c37, { roughness: 0.62, side: T.DoubleSide })), M.leafy(M.std(0x58a83f, { roughness: 0.62, side: T.DoubleSide }))];
+    var leafMats = [0x2f6f28, 0x387a2f, 0x438538].map(function (c) { return M.leafy(M.std(0xffffff, { map: M.tex.leaf('bean'), color: c, roughness: 0.58, side: T.DoubleSide })); });
     var rootMat = M.std(0xcfb48c, { roughness: 0.9 });
     var BASE = 1.05, TOP = 4.75;
 
@@ -72,9 +76,9 @@
         m.rotation.set(side * 0.25, base + side * turn, Math.atan2(tan.y, Math.hypot(tan.x, tan.z)) * 0.6 - 0.15, 'YXZ');
         holder.add(m);
       }
-      [[0.3, 0.32], [0.55, 0.42], [0.8, 0.46]].forEach(function (q) { leaflet(q[0], 1, len * q[1], 1.05 + R() * 0.2); leaflet(q[0], -1, len * q[1], 1.05 + R() * 0.2); });
+      [[0.3, 0.36], [0.56, 0.44], [0.8, 0.46]].forEach(function (q) { leaflet(q[0], 1, len * q[1], 1.05 + R() * 0.2); leaflet(q[0], -1, len * q[1], 1.05 + R() * 0.2); });
       [0.42, 0.68].forEach(function (t) { leaflet(t, 1, len * 0.11, 1.4); leaflet(t, -1, len * 0.11, 1.4); });   // the tiny leaflets in between
-      leaflet(0.98, 0, len * 0.52, 0);
+      leaflet(0.98, 0, len * 0.56, 0);
       return holder;
     }
     [
