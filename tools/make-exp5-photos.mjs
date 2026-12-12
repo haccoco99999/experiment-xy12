@@ -9,12 +9,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'assets', 'thi-nghiem-5');
-const files = { flower: 'hoa-ca-chua-that.webp', bee: 'ong.webp' };
+const files = { flower: 'hoa-ca-chua-that.webp', bee: 'ong.webp', plant: 'cay-hoa-ca-chua.webp' };   // plant: the opening picture (tools/anh-tn5-mo-dau.html)
 if (process.argv[2]) {
   const m = readFileSync(process.argv[2], 'utf8').match(/<pre id="out">(\{[\s\S]*?)<\/pre>/);
   if (!m) throw new Error('no result in ' + process.argv[2]);
   const res = JSON.parse(m[1]);
-  for (const k of Object.keys(files)) writeFileSync(join(dir, files[k]), Buffer.from(res[k].split(',')[1], 'base64'));
+  for (const k of Object.keys(files)) if (res[k]) { writeFileSync(join(dir, files[k]), Buffer.from(res[k].split(',')[1], 'base64')); console.log('saved', files[k]); }   // a dump may hold only some pictures
 }
 let js = '/* Lab.assets.exp5 – the photo of a real tomato flower and the bee of Experiment 5, made from assets/thi-nghiem-5/*.webp\n' +
   '   by tools/make-exp5-photos.mjs. Do not edit by hand. */\n(window.Lab.assets = window.Lab.assets || {}).exp5 = {\n';

@@ -200,9 +200,51 @@
       else if (!state.lens && !state.cut) UI.setCard('lens', { pulse: true });
     }, 1000);
 
+    /* ------------------------------------------------------------------ the opening picture (asked 2026-12-12, before the md steps)
+       The user's drawing of a flowering tomato plant (cut out of its paper) stands in a small clay pot in the middle of the lab table,
+       where the flower will be placed. The tray and the panel wait. A clear button over the flowers glows softly; clicking it zooms smoothly
+       into the flowers (1.2 s, css .exp-intro.zoom), then the plant fades and the experiment is ready, unchanged. The button's place is set
+       in css/app.css (.flower-hotspot: left, top, width, height in % of the picture), so it can be moved if it does not sit on the flowers. */
+    function intro() {
+      var lab = document.getElementById('lab');
+      var spot = el('button', { class: 'flower-hotspot', attrs: { type: 'button', 'aria-label': APP.introSpot, title: APP.introSpot } });
+      /* the pot is two drawings: the back (rim top and soil) behind the plant, the front (lip and body) in front of it, so the stem comes out of the soil */
+      var potBack = el('div', { class: 'intro-pot back', html: '<svg viewBox="0 0 120 100" aria-hidden="true"><defs>' +
+        '<linearGradient id="ipRim" x1="0" x2="1"><stop offset="0" stop-color="#b7653a"/><stop offset=".45" stop-color="#eeb084"/><stop offset="1" stop-color="#b05d33"/></linearGradient>' +
+        '<radialGradient id="ipSoil" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#6b4a32"/><stop offset=".7" stop-color="#4a3122"/><stop offset="1" stop-color="#2c1d13"/></radialGradient></defs>' +
+        '<ellipse cx="60" cy="14" rx="57" ry="11.5" fill="url(#ipRim)"/><ellipse cx="60" cy="15" rx="48" ry="8.2" fill="url(#ipSoil)"/>' +
+        '<g fill="#8a6a4d" opacity=".7"><circle cx="38" cy="14" r="1.1"/><circle cx="51" cy="18" r=".9"/><circle cx="74" cy="13" r="1"/><circle cx="83" cy="17" r="1.2"/><circle cx="64" cy="19.5" r=".8"/><circle cx="29" cy="17" r=".8"/></g></svg>' });
+      var potFront = el('div', { class: 'intro-pot front', html: '<svg viewBox="0 0 120 100" aria-hidden="true"><defs>' +
+        '<linearGradient id="ipBody" x1="0" x2="1"><stop offset="0" stop-color="#7c391c"/><stop offset=".22" stop-color="#b8653a"/><stop offset=".42" stop-color="#e09468"/><stop offset=".52" stop-color="#d9895b"/><stop offset=".8" stop-color="#a9552f"/><stop offset="1" stop-color="#6e3118"/></linearGradient>' +
+        '<linearGradient id="ipLip" x1="0" x2="1"><stop offset="0" stop-color="#8e4423"/><stop offset=".4" stop-color="#e7a175"/><stop offset=".55" stop-color="#dc9265"/><stop offset="1" stop-color="#7e3a1c"/></linearGradient>' +
+        '<linearGradient id="ipShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a1a0a" stop-opacity=".35"/><stop offset=".25" stop-color="#3a1a0a" stop-opacity="0"/></linearGradient></defs>' +
+        '<path d="M10 22 L22 93 Q60 101 98 93 L110 22 Z" fill="url(#ipBody)"/><path d="M10 22 L22 93 Q60 101 98 93 L110 22 Z" fill="url(#ipShade)"/>' +
+        '<path d="M13.5 40 Q60 48 106.5 40" fill="none" stroke="#6e3118" stroke-opacity=".28" stroke-width="1.4"/>' +
+        '<path d="M3 14 A57 11.5 0 0 0 117 14 L117 23 A57 11.5 0 0 1 3 23 Z" fill="url(#ipLip)"/>' +
+        '<path d="M3 14 A57 11.5 0 0 0 117 14" fill="none" stroke="#f6c9a6" stroke-opacity=".8" stroke-width="1"/>' +
+        '<path d="M40 30 Q38 60 44 86" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="5" stroke-linecap="round"/></svg>' });
+      var zoom = el('div', { class: 'intro-zoom' }, potBack,
+        el('div', { class: 'intro-plantbox' }, el('img', { class: 'intro-plant', src: Lab.assets.exp5.plant, alt: APP.introAlt, attrs: { draggable: 'false' } }), spot), potFront);
+      var stand = el('div', { class: 'intro-stand' }, el('div', { class: 'intro-shadow' }), zoom);
+      var hint = el('p', { class: 'intro-hint', text: APP.introHint }), box = el('div', { class: 'exp-intro' }, stand, hint);
+      function place() {                                         // the pot stands on the front half of the table, in the middle
+        var p = Lab.stage.project(new T.Vector3(POS.x, 0, POS.z + 1.2)), h = Math.round(Math.max(220, Math.min(p.y - 150, window.innerWidth * 0.42)));   // the whole plant fits under the progress bar
+        stand.style.left = p.x + 'px'; stand.style.top = p.y + 'px'; stand.style.height = h + 'px';
+      }
+      spot.addEventListener('click', function () {
+        if (box.classList.contains('zoom')) return;
+        X.touch(); Lab.audio.play('click'); box.classList.add('zoom');
+        setTimeout(function () { box.classList.add('gone'); lab.classList.remove('intro-on'); setTimeout(function () { box.remove(); }, 450); }, 1250);
+      });
+      window.addEventListener('resize', place); requestAnimationFrame(place); place();
+      lab.classList.add('intro-on'); document.getElementById('hud').appendChild(box);
+      return { remove: function () { window.removeEventListener('resize', place); lab.classList.remove('intro-on'); box.remove(); } };
+    }
+    if (!Lab.noIntro && Lab.assets.exp5 && Lab.assets.exp5.plant) X.intro = intro();
+
     X.refresh(); Lab.loop.wake();
     return {
-      dispose: function () { clearInterval(hintTimer); Lab.stage.onPick(null); X.stopFx(); Lab.stage.afterRender = null; if (X.veil) X.veil.remove(); },
+      dispose: function () { clearInterval(hintTimer); Lab.stage.onPick(null); X.stopFx(); Lab.stage.afterRender = null; if (X.veil) X.veil.remove(); if (X.intro) X.intro.remove(); },
       api: { state: function () { return state; }, X: X, drop: handleDrop, busy: function () { return X.busy; } }
     };
   }

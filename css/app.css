@@ -419,11 +419,11 @@ body.is-turning, body.is-turning .stage-canvas { cursor: grabbing !important; }
 .fert-box.female { color: #0a5a9c; border-color: #3ea6ff; }
 .fert-plus, .fert-arrow { font-size: 26px; font-weight: 800; color: var(--tertiary); line-height: 1; }
 .fert-step { font-size: 20px; font-weight: 800; color: var(--primary); letter-spacing: .4px; }
-.fert-arena { position: relative; width: min(560px, 80vw); height: 260px; border-radius: 18px; background: radial-gradient(circle at 72% 55%, #243548, #101a26 75%); border: 2px solid #3a4a5c; overflow: hidden; }
+.fert-arena { position: relative; width: min(560px, 80vw); height: 260px; border-radius: 18px; background: radial-gradient(circle at 72% 55%, #1c3c6e, #0a1a36 78%); border: 2px solid #2c4a78; overflow: hidden; }
 /* since 2026-12-12 the cells are pictures (js/content/fert-photos.js); the sperm is a canvas drawn with a waving tail (exp7-bfly.js) */
-.fert-egg { position: absolute; right: 10%; bottom: 14px; height: 172px; width: auto; transition: filter .8s; }
+.fert-egg { position: absolute; right: 9%; bottom: 12px; height: 198px; width: auto; transition: filter .8s; }
 .fert-egg.joined { filter: drop-shadow(0 0 14px rgba(255, 214, 90, .9)) brightness(1.1); }
-.fert-sperm { position: absolute; left: 0; top: 0; transform-origin: calc(100% - 7px) 50%; pointer-events: none; }
+.fert-sperm { position: absolute; left: 0; top: 0; transform-origin: calc(100% - 14px) 50%; pointer-events: none; }
 .fert-dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; opacity: 0; transition: opacity .3s; pointer-events: none; }
 .fert-dot.male { background: radial-gradient(circle, #e6f4ff, #6fb6f2 70%); box-shadow: 0 0 10px 3px rgba(130, 196, 255, .9); }
 .fert-dot.show { opacity: 1; }
@@ -572,3 +572,31 @@ canvas.confetti { position: fixed; inset: 0; z-index: 80; pointer-events: none; 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- experiment 5: the opening picture (a flowering tomato plant in a pot on the table; click the flowers to zoom in and start) ---------- */
+#lab.intro-on #tray, #lab.intro-on #panel { visibility: hidden; }
+.exp-intro { position: absolute; inset: 0; z-index: 18; transition: opacity .45s; }
+.intro-stand { position: absolute; aspect-ratio: 1152 / 1000; transform: translate(-50.6%, -100%); }   /* left, top (the pot's foot on the table) and height come from exp5.js */
+.intro-zoom { position: absolute; inset: 0; transform-origin: 36.2% 23%; transition: transform 1.2s cubic-bezier(.6, 0, .3, 1); }
+/* the plant picture (1152 × 1000) sits in the top 80 % of the box, its stem ending in the soil of the pot */
+.intro-plantbox { position: absolute; left: 10%; top: 0; width: 80%; height: 80%; }
+.intro-plant { display: block; width: 100%; height: 100%; user-select: none; pointer-events: none; filter: drop-shadow(0 6px 10px rgba(40, 60, 20, .25)); }
+/* the clay pot: 26 % of the box wide, its rim at 75 % of the height; .back is behind the plant, .front in front of it */
+.intro-pot { position: absolute; left: 50.6%; bottom: 0; width: 26%; aspect-ratio: 120 / 100; transform: translateX(-50%); pointer-events: none; }
+.intro-pot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.intro-pot.front { filter: drop-shadow(0 4px 5px rgba(60, 30, 10, .25)); }
+.intro-shadow { position: absolute; left: 50.6%; bottom: -2%; width: 34%; height: 5%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(60, 40, 20, .42), rgba(60, 40, 20, 0)); }
+/* the clickable flowers: a clear button over the flowers. Move these four numbers if the glow does not sit on them (they are % of the plant picture) */
+.flower-hotspot { position: absolute; left: 12.4%; top: 4.8%; width: 40.7%; height: 47.7%; border: 0; border-radius: 50%; padding: 0; cursor: pointer;
+  background: radial-gradient(closest-side, rgba(255, 240, 150, .22), rgba(255, 240, 150, 0) 80%);
+  box-shadow: 0 0 0 3px rgba(255, 205, 40, .7), 0 0 26px 8px rgba(255, 215, 70, .4); animation: hotspot-pulse 1.5s ease-in-out infinite alternate; }
+.flower-hotspot:hover { background: radial-gradient(closest-side, rgba(255, 240, 150, .38), rgba(255, 240, 150, 0) 85%); }
+.flower-hotspot:focus-visible { outline: 4px solid var(--primary); outline-offset: 4px; }
+@keyframes hotspot-pulse { to { box-shadow: 0 0 0 6px rgba(255, 205, 40, .35), 0 0 46px 18px rgba(255, 215, 70, .6); transform: scale(1.03); } }
+.intro-hint { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); margin: 0; padding: 10px 22px; border-radius: 999px; background: rgba(255, 255, 255, .9);
+  color: var(--primary); font-weight: 800; font-size: clamp(16px, 1.5vw, 21px); box-shadow: 0 6px 18px rgba(60, 80, 40, .18); transition: opacity .3s; white-space: nowrap; }
+.exp-intro.zoom .intro-zoom { transform: scale(3.2); }
+.exp-intro.zoom .flower-hotspot { animation: none; box-shadow: none; background: none; cursor: default; }
+.exp-intro.zoom .intro-hint, .exp-intro.zoom .intro-shadow { opacity: 0; transition: opacity .3s; }
+.exp-intro.gone { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .flower-hotspot { animation: none; } .intro-zoom { transition-duration: .4s; } }

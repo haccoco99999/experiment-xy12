@@ -74,6 +74,9 @@
 
     app: {
       titlePrefix: 'THÍ NGHIỆM 5: ',
+      introHint: 'Bấm vào bông hoa cà chua để bắt đầu thí nghiệm.',      // the opening picture (2026-12-12)
+      introSpot: 'Bông hoa cà chua',
+      introAlt: 'Cây cà chua đang ra hoa',
       help: [
         'Kéo hoa cà chua từ khay bên trái, thả lên bàn quan sát. Nhấp vào hoa để xem thông tin.',
         'Kéo kính lúp đến gần hoa, rồi bấm QUAN SÁT CẤU TẠO HOA. Nhấp vào chấm đang nhấp nháy để xem từng bộ phận theo thứ tự.',

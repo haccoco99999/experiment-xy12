@@ -52,7 +52,8 @@
     location.search.slice(1).split('&').forEach(function (kv) { var a = kv.split('='); if (a[1]) A[a[0]] = +a[1]; });
     for (var j = 0; j < jobs.length; j++) {
       var J = jobs[j]; if (A[J.key]) J.A = A[J.key];
-      var o = finish(clean(await load(J.file), J.A, J.keep), J.ang, J.max);
+      var src; try { src = await load(J.file); } catch (e) { continue; }   // a missing original is skipped (since late 2026-12-12 the butterfly pictures come from tools/anh-tn7-moi.html)
+      var o = finish(clean(src, J.A, J.keep), J.ang, J.max);
       res[J.key] = o.toDataURL('image/webp', 0.86); res[J.key + 'Size'] = [o.width, o.height];
       if (only === 'preview') {                                  // a check picture over a coloured background
         var v = document.createElement('canvas'); v.width = o.width; v.height = o.height; var vg = v.getContext('2d');

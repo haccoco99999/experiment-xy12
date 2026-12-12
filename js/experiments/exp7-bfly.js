@@ -71,13 +71,15 @@
   /* ---------------- the fertilization screen (md 8–9): a diagram, the sperm swims to the egg, they join ---------------- */
   /* since 2026-12-12 the two cells are the user's pictures (js/content/fert-photos.js): the sperm swims with a wavy tail, curves down
      into the micropyle (the little hole on top of the egg), its nucleus slides to the egg's nucleus, they join with a soft glow: the zygote */
-  var SPERM_W = 190, SPERM_H = 190 * 111 / 900, PAD = 7;                      // the picture is 900 × 111, head to the right
-  var MICRO = [0.503, 0.074], NUC = [0.484, 0.525];                           // the micropyle and the nucleus, as fractions of the egg picture
+  /* late 2026-12-12: both pictures come from the user's drawing of a butterfly sperm and egg (tools/anh-tn7-moi.html): a sperm with an oval head and a
+     long segmented tail, and a round egg with a bumpy clear shell around the orange egg cell */
+  var SPERM_W = 230, SPERM_H = 230 * 89 / 900, PAD = 14;                     // the picture is 900 × 89, head to the right; PAD leaves room for the waving tail
+  var MICRO = [0.5, 0.025], NUC = [0.53, 0.545];                              // the micropyle (top of the shell) and the middle of the egg cell, as fractions of the egg picture
   function waveDraw(cv, img, t, amp) {                                       // the picture cut in thin strips, each strip moved up or down: the tail waves, the head stays still
     var g = cv.getContext('2d'), r = cv.width / (SPERM_W + 2 * PAD), w = SPERM_W, x;
     g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w + 2 * PAD, SPERM_H + 2 * PAD);
     for (x = 0; x < w; x += 2) {
-      var u = 1 - x / w, s = u < 0.3 ? 0 : (u - 0.3) / 0.7, dy = Math.sin(t * 13 - u * 9) * amp * s * s;
+      var u = 1 - x / w, s = u < 0.16 ? 0 : (u - 0.16) / 0.84, dy = Math.sin(t * 15 - u * 11) * amp * Math.pow(s, 1.3);
       g.drawImage(img, x / w * img.naturalWidth, 0, 2 / w * img.naturalWidth + 1, img.naturalHeight, PAD + x, PAD + dy, 2.4, SPERM_H);
     }
   }
@@ -105,18 +107,18 @@
     }
     function ready() { return new Promise(function (ok) { if (sImg.complete && egg.complete) ok(); else { var n = 0; [sImg, egg].forEach(function (i) { if (i.complete) n++; else i.onload = i.onerror = function () { if (++n === 2) ok(); }; }); if (n === 2) ok(); } }); }
     ready().then(function () {
-      measure(); var p0 = [SPERM_W + 14, Hd * 0.6], c1 = [Wd * 0.4, Hd * 0.74], c2 = [M[0] - 120, M[1] - 22], p3 = [M[0], M[1] - 4];
-      place(p0[0], p0[1], 0, 1); waveDraw(cv, sImg, 0, 4);
+      measure(); var p0 = [SPERM_W * 0.55, Hd * 0.62], c1 = [Wd * 0.42, Hd * 0.8], c2 = [M[0] - 120, M[1] - 22], p3 = [M[0], M[1] - 4];
+      place(p0[0], p0[1], 0, 1); waveDraw(cv, sImg, 0, 10);
       return Lab.tween.wait(0.6).promise.then(function () {
         return Lab.tween.value(4.0, function (k) {                            // swim from the left, curving up to the top of the egg
           t = k * 4.0; var x = bez(p0[0], c1[0], c2[0], p3[0], k), y = bez(p0[1], c1[1], c2[1], p3[1], k), ang = Math.atan2(bezD(p0[1], c1[1], c2[1], p3[1], k), bezD(p0[0], c1[0], c2[0], p3[0], k));
-          place(x, y, ang, 1); waveDraw(cv, sImg, t, 4);
+          place(x, y, ang, 1); waveDraw(cv, sImg, t, 10);
         }, { ease: Lab.tween.ease.inOutSine }).promise;
       });
     }).then(function () {
       Lab.audio.play('pop'); var a0 = Math.atan2(18, 120);
       return Lab.tween.value(0.9, function (k) {                               // the head turns down and goes in through the micropyle; the body fades inside the shell
-        t = 4.0 + k * 0.9; place(M[0], M[1] - 4 + k * 26, a0 + (1.1 - a0) * Math.min(1, k * 1.6), (1 - k).toFixed(3)); waveDraw(cv, sImg, t, 4 * (1 - k));
+        t = 4.0 + k * 0.9; place(M[0], M[1] - 4 + k * 26, a0 + (1.1 - a0) * Math.min(1, k * 1.6), (1 - k).toFixed(3)); waveDraw(cv, sImg, t, 10 * (1 - k));
         male.classList.add('show'); dot(male, M[0], M[1] + 8 * k);
       }).promise;
     }).then(function () {

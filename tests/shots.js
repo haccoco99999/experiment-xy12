@@ -3,6 +3,7 @@
 (function () {
   'use strict';
   var q = new URLSearchParams(location.search), scenario = q.get('s') || 'start', exp = q.get('e') || 'exp1';
+  if (!q.get('intro')) window.Lab.noIntro = true;          // the opening picture of Experiment 5 is skipped unless the address has &intro=1
   function flush() { return new Promise(function (r) { var c = new MessageChannel(); c.port1.onmessage = function () { r(); }; c.port2.postMessage(0); }); }
   var vt = 0;                                    // virtual time in seconds; the tickers (chicks, plant sway) get it too
   async function adv(sec) { var n = Math.ceil(sec * 30); for (var i = 0; i < n; i++) { vt += 1 / 30; Lab.tween._update(1 / 30); Lab.loop.tickAll(1 / 30, vt); await flush(); } Lab.stage.render(0); }
@@ -151,6 +152,7 @@
     return { x: p.x, y: p.y };
   }
   var S5 = {
+    introZoom: async function () { var b = document.querySelector('.flower-hotspot'); if (!b) throw new Error('no opening picture: add &intro=1'); b.click(); await new Promise(function (r) { setTimeout(r, +(q.get('ms') || 600)); }); },   /* the opening picture zooming in (with &intro=1) */
     resetCheck: function () { return resetTwice(S5, 'buzz'); },
     start: async function () { },
     placed: async function (api) { api.drop('flower', 'bench'); await adv(3); },
@@ -259,6 +261,7 @@
   }
   function found(id) { var hit = null; Lab.stage.scene.traverse(function (o) { if (!hit && o.userData && o.userData.pick === id && o.visible) hit = o; }); return hit; }
   function at(obj) { var p = Lab.stage.project(new THREE.Box3().setFromObject(obj).getCenter(new THREE.Vector3())); return { x: p.x, y: p.y }; }
+  function head(obj) { var p = Lab.stage.project(obj.getWorldPosition(new THREE.Vector3())); return { x: p.x, y: p.y }; }   // a sperm's head is at its origin (its box centre is on the long tail)
   function world(x, y, z) { var p = Lab.stage.project(new THREE.Vector3(x, y, z)); return { x: p.x, y: p.y }; }
   async function tap(pt) { ev('pointerdown', pt.x, pt.y, Lab.stage.canvas); await adv(0.05); ev('pointerup', pt.x, pt.y, Lab.stage.canvas); await adv(0.6); }
   /* a screen point where a click really lands on the object (its centre can be hidden behind another part) */
@@ -321,8 +324,8 @@
       await until('the fertilization screen', function () { return !!document.querySelector('#modal-root .fert-arena'); }, 40);
     },
     fertSwim: async function (api) { await S7.fertOpen(api); await adv(1.0); },
-    fertIn: async function (api) { await S7.fertOpen(api); await adv(3.5); },
-    fertNuc: async function (api) { await S7.fertOpen(api); await adv(4.5); },
+    fertIn: async function (api) { await S7.fertOpen(api); await adv(2.2); },
+    fertNuc: async function (api) { await S7.fertOpen(api); await adv(2.9); },
     fertDone: async function (api) { await S7.fertOpen(api); await until('the fertilization button', function () { var b = document.querySelector('#modal-root .panel-btn'); return b && !b.hidden; }, 40); await adv(1.5); },
     laying: async function (api) { await S7.mated(api); api.drop('female', 'leaf'); await adv(4.5); },   // the female under the leaf, laying
     laid: async function (api) { await S7.mated(api); api.drop('female', 'leaf'); await until('eggs laid', function () { return api.state().eggLaid && !api.X.busy; }, 90); },
@@ -421,14 +424,14 @@
       await S8.identify(api);
       await until('sperm and egg are there', function () { return !!found('sperm') && !!found('egg') && !api.X.busy; }, 40);
       await tapPick('sperm'); await tapPick('egg');
-      await dragMol(at(found('sperm')), world(-3.0, 2.1, 0.3)); await until('sperm in the male area', function () { return api.state().spermPlaced && !api.X.busy; }, 40);
+      await dragMol(head(found('sperm')), world(-3.0, 2.1, 0.3)); await until('sperm in the male area', function () { return api.state().spermPlaced && !api.X.busy; }, 40);
       await dragMol(at(found('egg')), world(3.0, 2.1, 0.3)); await until('egg in the female area', function () { return api.state().eggPlaced && !api.X.busy; }, 40);
       await nextPhase(api, 3);
     },
     fert: async function (api) {
       await S8.cells(api);
       await until('the big egg', function () { return !!found('sperm') && !!found('egg') && !api.X.busy; }, 40);
-      await dragMol(at(found('sperm')), at(found('egg')));
+      await dragMol(head(found('sperm')), at(found('egg')));
       await until('fertilized', function () { return api.state().fertilized; }, 40);
       await until('the zygote phase', function () { return api.state().phase >= 4 && !api.X.busy; }, 60);
     },
@@ -436,7 +439,7 @@
     fertReady: async function (api) { await S8.cells(api); await until('the big egg', function () { return !!found('sperm') && !!found('egg') && !api.X.busy; }, 40); await adv(0.5); },
     fertGo: async function (api) { await S8.fertReady(api); await dragMol(at(found("sperm")), at(found("egg"))); await adv(1.3); },
     fertIn: async function (api) { await S8.fertReady(api); await dragMol(at(found("sperm")), at(found("egg"))); await adv(1.9); },
-    fertNuc: async function (api) { await S8.fertReady(api); await dragMol(at(found('sperm')), at(found('egg'))); await adv(3.7); },
+    fertNuc: async function (api) { await S8.fertReady(api); await dragMol(head(found('sperm')), at(found('egg'))); await adv(3.7); },
     /* since 2026-12-09 everything from the zygote to the adult runs by itself (no magnifier, no clicks): each scenario waits for its stage */
     zygote: async function (api) {
       await S8.fert(api);

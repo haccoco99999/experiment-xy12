@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Ảnh tinh trùng và trứng bướm</title></head>
+<body style="margin:0;background:#333;color:#fff">
+<!-- Developer helper (2026-12-12): makes the butterfly sperm and egg pictures of Experiment 7 from the user's picture
+     assets/thi-nghiem-7/tinh-trung-trung-buom.png (1672 × 941: a sperm with a head and a tail on the left, an egg on the right,
+     on a dark blue background, with Vietnamese labels that are not used).
+     Open it in headless Edge or Chrome with --allow-file-access-from-files and --dump-dom.
+     • The sperm: the dots of the labels are painted over with the background, the background is taken away (a pixel brighter than the
+       background around it becomes visible), and the curved sperm is straightened along a hand-drawn middle line, head to the right,
+       so js/experiments/exp7-bfly.js can wave its tail.
+     • The egg: the label box, its line and the two dots are covered with nearby egg (a mirror copy or a copy beside the line),
+       the egg is cut out of the background with a soft edge and trimmed.
+     The result (WebP) is written into the pre element "out" as JSON; node tools/make-tn7-tn8-photos.mjs <dump> saves and embeds it.
+     With #preview the page also shows both results over a pink background. -->
+<pre id="out">working</pre>
+<script>
+(async function () {
+  var SRC = '../assets/thi-nghiem-7/tinh-trung-trung-buom.png';
+  function load(u) { return new Promise(function (ok, bad) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = bad; im.src = u; }); }
+  function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  var im = await load(SRC), W = im.naturalWidth, H = im.naturalHeight;
+  var base = canvas(W, H), bg0 = base.getContext('2d'); bg0.drawImage(im, 0, 0);
+  var D = bg0.getImageData(0, 0, W, H), p = D.data;
+  function px(x, y) { x = Math.max(0, Math.min(W - 1, x)); y = Math.max(0, Math.min(H - 1, y)); var i = (Math.round(y) * W + Math.round(x)) * 4; return [p[i], p[i + 1], p[i + 2]]; }
+  function bil(src, x, y) {                                   // a smooth sample of the picture at a point between pixels
+    var x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, out = [0, 0, 0, 0];
+    [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]].forEach(function (q) {
+      var xx = Math.max(0, Math.min(W - 1, x0 + q[0])), yy = Math.max(0, Math.min(H - 1, y0 + q[1])), i = (yy * W + xx) * 4;
+      for (var c = 0; c < 4; c++) out[c] += src[i + c] * q[2];
+    });
+    return out;
+  }
+  var lum = function (c) { return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]; };
+
+  /* ---------- the background colour around every pixel: a dim pixel (30th of 100 by brightness) of each 64 × 64 block, smoothed ---------- */
+  var B = 64, bw = Math.ceil(W / B), bh = Math.ceil(H / B), small = canvas(bw, bh), sg = small.getContext('2d'), sd = sg.createImageData(bw, bh);
+  for (var by = 0; by < bh; by++) for (var bx = 0; bx < bw; bx++) {
+    var all = [];
+    for (var y = by * B; y < Math.min(H, by * B + B); y += 2) for (var x = bx * B; x < Math.min(W, bx * B + B); x += 2) { var c = px(x, y); all.push([lum(c), c]); }
+    all.sort(function (m, n) { return m[0] - n[0]; }); var best = all[Math.floor(all.length * 0.3)][1];
+    var k = (by * bw + bx) * 4; sd.data[k] = best[0]; sd.data[k + 1] = best[1]; sd.data[k + 2] = best[2]; sd.data[k + 3] = 255;
+  }
+  sg.putImageData(sd, 0, 0);
+  var bgc = canvas(W, H), bgg = bgc.getContext('2d'); bgg.imageSmoothingEnabled = true; bgg.filter = 'blur(24px)'; bgg.drawImage(small, -B / 2, -B / 2, bw * B, bh * B);
+  var BG = bgg.getImageData(0, 0, W, H).data;
+
+  /* paint a round spot or a thick line with what `from(x, y)` gives */
+  function paint(test, x0, y0, x1, y1, from) {
+    var tmp = [];
+    for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) { var a = test(x, y); if (a > 0) tmp.push([x, y, a, from(x, y)]); }
+    tmp.forEach(function (t) { var i = (t[1] * W + t[0]) * 4; for (var c = 0; c < 3; c++) p[i + c] = p[i + c] * (1 - t[2]) + t[3][c] * t[2]; });
+  }
+  function segDist(x, y, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - a[0] - k * dx, y - a[1] - k * dy); }
+  function soft(d, r) { return d < r ? 1 : d < r + 2 ? 1 - (d - r) / 2 : 0; }
+  var bgAt = function (x, y) { var i = (y * W + x) * 4; return [BG[i], BG[i + 1], BG[i + 2]]; };
+
+  /* ---------- the sperm ---------- */
+  paint(function (x, y) { return soft(Math.min(Math.hypot(x - 322, y - 402), segDist(x, y, [322, 402], [370, 450])), 8); }, 300, 380, 380, 460, bgAt);   // the dot and line of "Đuôi"
+  paint(function (x, y) { return soft(Math.min(Math.hypot(x - 744, y - 241), segDist(x, y, [744, 241], [785, 205])), 7); }, 730, 195, 795, 255, bgAt);   // the dot and line of "Đầu"
+  var mid = [[56, 488], [79, 473], [112, 448], [151, 426], [196, 414], [223, 412], [262, 403], [298, 389], [323, 364], [351, 339], [384, 328], [418, 323],
+             [462, 328], [496, 339], [529, 345], [562, 348], [596, 337], [618, 323], [651, 300], [701, 277], [752, 251], [760, 247]];   // the middle line, tail tip to head tip
+  function cr(a, b, c, d, t) { return 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t * t * t); }
+  var line = [];
+  for (var s = 0; s < mid.length - 1; s++) for (var t = 0; t < 1; t += 0.02) {
+    var a = mid[Math.max(0, s - 1)], b = mid[s], c2 = mid[s + 1], d = mid[Math.min(mid.length - 1, s + 2)];
+    line.push([cr(a[0], b[0], c2[0], d[0], t), cr(a[1], b[1], c2[1], d[1], t)]);
+  }
+  line.push(mid[mid.length - 1]);
+  var len = [0]; for (var i = 1; i < line.length; i++) len.push(len[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  var L = Math.round(len[len.length - 1]), HALF = 38, sp = canvas(L, HALF * 2 + 1), spg = sp.getContext('2d'), so = spg.createImageData(L, HALF * 2 + 1);
+  var j = 0;
+  for (var u = 0; u < L; u++) {
+    while (j < len.length - 2 && len[j + 1] < u) j++;
+    var f = (u - len[j]) / Math.max(1e-6, len[j + 1] - len[j]), P = [line[j][0] + (line[j + 1][0] - line[j][0]) * f, line[j][1] + (line[j + 1][1] - line[j][1]) * f];
+    var j0 = Math.max(0, j - 3), j1 = Math.min(line.length - 1, j + 4), tx = line[j1][0] - line[j0][0], ty = line[j1][1] - line[j0][1], tl = Math.hypot(tx, ty); tx /= tl; ty /= tl;
+    for (var r = -HALF; r <= HALF; r++) {
+      var sx = P[0] - ty * r, sy = P[1] + tx * r, c = bil(p, sx, sy), g2 = bil(BG, sx, sy);
+      var al = Math.max(0, Math.min(1, (lum(c) - lum(g2) - 16) / 115)), o = ((r + HALF) * L + u) * 4;
+      al = Math.pow(al, 0.8);
+      for (var q = 0; q < 3; q++) so.data[o + q] = al > 0.01 ? Math.max(0, Math.min(255, (c[q] - (1 - al) * g2[q]) / al)) : 0;
+      so.data[o + 3] = Math.round(al * 255);
+    }
+  }
+  spg.putImageData(so, 0, 0);
+
+  /* ---------- the egg (centre 1242, 520; about 650 wide) ---------- */
+  var CX = 1242, orig = new Uint8ClampedArray(p);
+  var CY = 520, ROT = 0.85;                                      // the box is copied from the egg turned by ROT about its centre: the same distance from the centre, so the shell and the egg cell line up
+  var turned = function (x, y) { var dx = x - CX, dy = y - CY, sx = Math.round(CX + dx * Math.cos(ROT) - dy * Math.sin(ROT)), sy = Math.min(H - 1, Math.round(CY + dx * Math.sin(ROT) + dy * Math.cos(ROT))), i = (sy * W + sx) * 4; return [orig[i], orig[i + 1], orig[i + 2]]; };
+  function beside(dx, dy) { return function (x, y) { var i = ((y + dy) * W + x + dx) * 4; return [p[i], p[i + 1], p[i + 2]]; }; }   // reads the picture as patched so far
+  function box(x0, y0, x1, y1, r, fe) { return function (x, y) { var dx = Math.max(x0 - x, 0, x - x1), dy = Math.max(y0 - y, 0, y - y1), d = Math.hypot(dx, dy); return d < r ? 1 : d < r + fe ? 1 - (d - r) / fe : 0; }; }
+  paint(box(1373, 626, 1640, 707, 6, 16), 1350, 600, 1665, 735, turned);                                                                // the label box "Tế bào trứng"
+  paint(function (x, y) { return soft(segDist(x, y, [1356, 521], [1474, 638]), 4.5); }, 1340, 505, 1475, 640, beside(-7, 7));       // its line (copied from just beside it)
+  paint(function (x, y) { return soft(Math.hypot(x - 1352, y - 517), 9); }, 1338, 503, 1366, 531, beside(0, -24));                    // its dot
+  paint(function (x, y) { return soft(Math.min(Math.hypot(x - 1440, y - 278), segDist(x, y, [1440, 278], [1510, 218])), 12); }, 1420, 200, 1525, 296, beside(-22, -18));   // "Vỏ trứng": dot and line
+  var ex0 = 900, ey0 = 185, ex1 = 1590, ey1 = 860, EW = ex1 - ex0, EH = ey1 - ey0, inside = new Uint8Array(EW * EH), seen = new Uint8Array(EW * EH), st = [];
+  for (var y = 0; y < EH; y++) for (var x = 0; x < EW; x++) { var i2 = ((y + ey0) * W + x + ex0) * 4; inside[y * EW + x] = p[i2] > 88 ? 1 : 0; }   // the egg is warm and bright, the background is dark blue
+  for (var x = 0; x < EW; x++) { st.push(x, (EH - 1) * EW + x); } for (var y = 0; y < EH; y++) { st.push(y * EW, y * EW + EW - 1); }
+  while (st.length) { var q2 = st.pop(); if (seen[q2] || inside[q2]) continue; seen[q2] = 1; var qx = q2 % EW, qy = (q2 - qx) / EW; if (qx > 0) st.push(q2 - 1); if (qx < EW - 1) st.push(q2 + 1); if (qy > 0) st.push(q2 - EW); if (qy < EH - 1) st.push(q2 + EW); }
+  var eg = canvas(EW, EH), egg = eg.getContext('2d'), ed = egg.createImageData(EW, EH);
+  var mask = canvas(EW, EH), mg = mask.getContext('2d'), md = mg.createImageData(EW, EH);
+  for (var k2 = 0; k2 < EW * EH; k2++) md.data[k2 * 4 + 3] = seen[k2] ? 0 : 255;
+  mg.putImageData(md, 0, 0); var mb = canvas(EW, EH), mbg = mb.getContext('2d'); mbg.filter = 'blur(1.6px)'; mbg.drawImage(mask, 0, 0); var MA = mbg.getImageData(0, 0, EW, EH).data;
+  var X0 = EW, Y0 = EH, X1 = 0, Y1 = 0;
+  for (var y = 0; y < EH; y++) for (var x = 0; x < EW; x++) {
+    var o2 = (y * EW + x) * 4, i3 = ((y + ey0) * W + x + ex0) * 4, a2 = MA[o2 + 3] * Math.max(0, Math.min(1, (1.06 - Math.hypot((x + ex0 - CX) / 330, (y + ey0 - CY) / 322)) * 12));   // only the egg: the letters in the corners are left out
+    ed.data[o2] = p[i3]; ed.data[o2 + 1] = p[i3 + 1]; ed.data[o2 + 2] = p[i3 + 2]; ed.data[o2 + 3] = a2;
+    if (a2 > 20) { if (x < X0) X0 = x; if (x > X1) X1 = x; if (y < Y0) Y0 = y; if (y > Y1) Y1 = y; }
+  }
+  egg.putImageData(ed, 0, 0);
+
+  function scaled(c, sx, sy, w, h, max) { var sc = max / Math.max(w, h), o = canvas(Math.round(w * sc), Math.round(h * sc)); o.getContext('2d').drawImage(c, sx, sy, w, h, 0, 0, o.width, o.height); return o; }
+  var spermOut = scaled(sp, 0, 0, L, HALF * 2 + 1, 900), eggOut = scaled(eg, X0, Y0, X1 - X0 + 1, Y1 - Y0 + 1, 640);
+  var res = {
+    bflySperm: spermOut.toDataURL('image/webp', 0.88), bflySpermSize: [spermOut.width, spermOut.height],
+    bflyEgg: eggOut.toDataURL('image/webp', 0.86), bflyEggSize: [eggOut.width, eggOut.height],
+    eggBox: [X0 + ex0, Y0 + ey0, X1 + ex0, Y1 + ey0]                     // where the egg is in the user's picture
+  };
+  if (location.hash === '#preview') {
+    [spermOut, eggOut].forEach(function (o) { var v = canvas(o.width, o.height), vg = v.getContext('2d'); vg.fillStyle = '#c33a8a'; vg.fillRect(0, 0, v.width, v.height); vg.drawImage(o, 0, 0); v.style.display = 'block'; v.style.margin = '6px'; document.body.appendChild(v); });
+    var dbg = canvas(W, H); dbg.getContext('2d').putImageData(D, 0, 0); dbg.style.width = '836px'; document.body.appendChild(dbg);
+    var dg = dbg.getContext('2d'); dg.strokeStyle = 'red'; dg.beginPath(); line.forEach(function (q, n) { if (n) dg.lineTo(q[0], q[1]); else dg.moveTo(q[0], q[1]); }); dg.stroke();
+    document.getElementById('out').textContent = JSON.stringify({ bflySpermSize: res.bflySpermSize, bflyEggSize: res.bflyEggSize, eggBox: res.eggBox });
+  } else document.getElementById('out').textContent = JSON.stringify(res);
+})().catch(function (e) { document.getElementById('out').textContent = 'ERROR ' + e; });
+</script>
+</body></html>

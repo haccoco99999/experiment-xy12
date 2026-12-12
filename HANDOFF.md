@@ -43,6 +43,41 @@ A good answer lists all five rules (including the 90% usage rule and Vietnamese 
 
 ## Log (newest first)
 
+### 2026-12-12 (sáng), Claude: TN5 vẽ lại chậu cây ở màn hình mở đầu
+
+- Người dùng muốn chậu hoa phù hợp và đẹp hơn. Chậu nay là hai hình SVG trong exp5.js: lớp sau (vành trên và mặt đất) nằm sau ảnh cây, lớp trước (miệng chậu và thân chậu, có đổ bóng và vệt sáng) nằm trước ảnh, nên gốc cây cắm vào đất.
+- Ảnh cây nằm trong .intro-plantbox (80 % trên của khung). Vùng bấm .flower-hotspot tính % theo ảnh cây: left 12.4 %, top 4.8 %, width 40.7 %, height 47.7 %. Gốc phóng to .intro-zoom là 36.2 % 23 %.
+- Kiểm tra: 133/133 test, RESET OK cho exp5, chụp intro=1 (start và introZoom) không lỗi.
+- Chưa commit, chưa push (người dùng còn sửa tiếp).
+
+### 2026-12-12 (gần sáng), Claude: TN5 thêm màn hình mở đầu cây cà chua ra hoa
+
+- Người dùng gửi ảnh cây cà chua ra hoa (nền trong suốt), muốn: ảnh hiện trước, vùng bấm đúng chỗ bông hoa có vòng sáng nhấp nháy và con trỏ bàn tay, bấm thì phóng to mượt 1 đến 1,5 giây, rồi vào thí nghiệm như cũ.
+- Ảnh gốc assets/thi-nghiem-5/cay-hoa-ca-chua.png; tools/anh-tn5-mo-dau.html (xóa dấu sao nhỏ ở góc, 1600 × 1160) và make-exp5-photos.mjs (thêm plant, chỉ lưu ảnh có trong kết quả) ghi cay-hoa-ca-chua.webp vào js/content/exp5-photos.js (nay 361 KB).
+- exp5.js: intro() thêm div .exp-intro vào #hud (z-index 18, dưới thanh tiêu đề và nút làm lại), nút trong suốt .flower-hotspot đè lên chùm hoa; bấm thì thêm lớp zoom (scale 3 quanh 31,5 % 31,8 %, 1,2 s), sau 1,25 s mờ đi rồi gỡ. dispose gỡ nó. Lab.noIntro bỏ qua màn hình này. Chữ: app.introHint, introSpot, introAlt trong exp5.vi.js. CSS ở cuối app.css.
+- tests/shots.js: mặc định đặt Lab.noIntro (thêm &intro=1 để xem); kịch bản S5.introZoom.
+- Kiểm tra: 133/133 test đạt; resetCheck TN5 OK; ảnh exp5 start (&intro=1) và introZoom không lỗi. Chưa chụp được khung hình giữa lúc phóng to (đồng hồ ảo chạy hết).
+- Sau đó người dùng muốn cây đứng trên mặt bàn: anh-tn5-mo-dau.html nay tách cây khỏi nền giấy (giữ điểm đủ màu hoặc đủ tối, chỉ giữ hình lớn nhất, cắt sát, cao 1000), ảnh 1152 × 1000. intro() đặt .intro-stand (chậu đất nung vẽ bằng CSS, bóng, cây) tại điểm chiếu của (0, 0, POS.z + 1.2) trên mặt bàn, cao tối đa p.y - 150 để nằm dưới thanh tiến trình; #lab.intro-on ẩn khay và bảng. Vùng bấm 12,4 % 4,2 % 40,7 % 42 %, tâm phóng to 32,8 % 28,7 %, scale 3,2.
+- Câu hỏi: có muốn màn hình mở đầu hiện lại sau mỗi lần bấm LÀM LẠI không (hiện tại có). Chưa commit, chưa push.
+
+### 2026-12-12 (khuya, sau TN7), Claude: TN8 tinh trùng và trứng heo theo hình của người dùng; đuôi tinh trùng TN7 và TN8 lắc mạnh hơn
+
+- Hình gốc: assets/thi-nghiem-8/tinh-trung-trung-heo.png. tools/anh-tn8-moi.html (làm từ anh-tn7-moi.html): xóa ô chữ, thước đo, ô "Cấu trúc bên trong", đường và chấm chú thích; duỗi thẳng tinh trùng (900 × 83, đầu quay phải); cắt trứng kèm vòng tế bào hỗ trợ, khe giữa các tế bào thành trong mờ (640 × 598). make-tn7-tn8-photos.mjs thêm exp8.egg (trung-heo.webp). Bản cũ ở ../_sao-luu-tep-nhap/anh-tn8-truoc-2026-12-12.
+- js/models/cells.js: Mo.sperm LW 2.5, HX 0.928, 96 đoạn, sóng mạnh hơn (biên độ 0.2, đầu đứng yên 14%). Mo.egg dùng ảnh trên một sprite luôn quay về camera (photoEgg), một quả cầu vô hình bán kính 1 để chọn, nhân màu tím hiện dần khi thành hợp tử ở đúng chỗ nhân trong ảnh. Không có ảnh thì dùng trứng vẽ cũ.
+- TN7: đuôi tinh trùng lắc mạnh hơn (biên độ 10, PAD 14, app.css transform-origin 14px).
+- tests/shots.js: hàm head(obj) để kéo tinh trùng ở đầu (tâm khung bao nằm trên đuôi dài).
+- Kiểm tra: 133/133 test đạt; resetCheck TN7, TN8 OK; ảnh exp8 cells, fertReady, fertIn, fertNuc, zygote và exp7 fertIn không lỗi.
+- Lưu ý: vòng tế bào hỗ trợ quanh trứng quay lại (ngày 9/12 người dùng bỏ các hạt nhỏ quanh trứng vì thấy rối); lần này theo hình người dùng gửi. Chưa commit, chưa push.
+
+### 2026-12-12 (gần nửa đêm), Claude: TN7 màn hình thụ tinh dùng hình tinh trùng và trứng bướm mới của người dùng
+
+- Người dùng gửi một hình vẽ chi tiết (tinh trùng eupyrene, apyrene và trứng bướm, có chữ chú thích), muốn dựa vào đó làm trứng và tinh trùng trên web, không cần chữ. Hình gốc lưu ở assets/thi-nghiem-7/tinh-trung-trung-buom.png.
+- tools/anh-tn7-moi.html (mới): xóa chấm và đường chú thích, tách nền xanh (so với màu nền quanh từng vùng 64 điểm ảnh), duỗi thẳng tinh trùng có nhân theo đường giữa vẽ tay (đầu quay phải, 900 × 89), vá ô chữ "Tế bào trứng" bằng phần trứng xoay quanh tâm, cắt trứng (640 × 624). make-tn7-tn8-photos.mjs nay chỉ lưu những ảnh có trong kết quả; anh-tn7-tn8.html bỏ qua ảnh gốc không có. Ảnh cũ ở ../_sao-luu-tep-nhap/anh-tn7-truoc-2026-12-12.
+- exp7-bfly.js: SPERM_W 230, tỉ lệ 900 × 89, MICRO [0.5, 0.025] (đỉnh vỏ), NUC [0.53, 0.545] (giữa tế bào trứng), đầu và cổ đứng yên 22% bên phải, điểm xuất phát mới. app.css: nền khung xanh đậm như hình, trứng cao 198 px.
+- tests/shots.js: fertIn 2,2 giây, fertNuc 2,9 giây (trước đó hai cảnh này chụp lúc đã xong).
+- Kiểm tra: 133/133 test đạt; ảnh fertSwim, fertIn, fertNuc, fertDone không lỗi.
+- Chưa làm/câu hỏi: tinh trùng không nhân (apyrene) trong hình chưa đưa vào web (người dùng nói chỉ cần trứng và tinh trùng). Chưa commit, chưa push (người dùng còn sửa tiếp).
+
 ### 2026-12-12 (khuya, sau gà/chuột/ong), Claude: TN7 cây trong chậu là bụi hoa hồng 3D của người dùng
 
 - Người dùng thêm D:\rose_bush_-_detailed.glb ("Rose Bush - Detailed", ramakarl, CC BY 4.0), muốn thay vào cây của thí nghiệm bướm, giữ logic sâu ăn lá, bướm đậu, kiến thức.

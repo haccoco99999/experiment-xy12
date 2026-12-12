@@ -1,4 +1,5 @@
 // Developer helper (2026-12-12): the pictures of Experiments 7 (butterfly sperm and egg) and 8 (pig sperm).
+//   Since late 2026-12-12 the two pictures of Experiment 7 come from tools/anh-tn7-moi.html (the user's picture tinh-trung-trung-buom.png).
 //   node tools/make-tn7-tn8-photos.mjs <dump.html>   reads the JSON that tools/anh-tn7-tn8.html wrote (headless --dump-dom) and saves the .webp files;
 //   node tools/make-tn7-tn8-photos.mjs               (no argument) only rebuilds the JS file from those .webp files.
 // It writes js/content/tn7-tn8-photos.js (the pictures as text), so the page works when opened by double-click (file://).
@@ -9,14 +10,14 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const files = {
   exp7: { sperm: ['thi-nghiem-7', 'tinh-trung-buom.webp', 'bflySperm'], egg: ['thi-nghiem-7', 'trung-buom.webp', 'bflyEgg'] },
-  exp8: { sperm: ['thi-nghiem-8', 'tinh-trung-heo.webp', 'pigSperm'] }
+  exp8: { sperm: ['thi-nghiem-8', 'tinh-trung-heo.webp', 'pigSperm'], egg: ['thi-nghiem-8', 'trung-heo.webp', 'pigEgg'] }
 };
 const path = (f) => join(root, 'assets', f[0], f[1]);
 if (process.argv[2]) {
   const m = readFileSync(process.argv[2], 'utf8').match(/<pre id="out">(\{[\s\S]*?)<\/pre>/);
   if (!m) throw new Error('no result in ' + process.argv[2]);
   const res = JSON.parse(m[1]);
-  for (const e of Object.keys(files)) for (const k of Object.keys(files[e])) writeFileSync(path(files[e][k]), Buffer.from(res[files[e][k][2]].split(',')[1], 'base64'));
+  for (const e of Object.keys(files)) for (const k of Object.keys(files[e])) if (res[files[e][k][2]]) { writeFileSync(path(files[e][k]), Buffer.from(res[files[e][k][2]].split(',')[1], 'base64')); console.log('saved', files[e][k][1]); }   // a dump may hold only some pictures (tools/anh-tn7-moi.html makes the two of Experiment 7)
 }
 let js = '/* Lab.assets.exp7 / exp8 – the sperm and egg pictures of the fertilization steps, made from assets/thi-nghiem-7 and thi-nghiem-8/*.webp\n' +
   '   by tools/make-tn7-tn8-photos.mjs. Do not edit by hand. Each sperm points its head to the right. */\n(function (A) {\n';
