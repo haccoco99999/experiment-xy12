@@ -227,18 +227,25 @@
         el('div', { class: 'intro-plantbox' }, el('img', { class: 'intro-plant', src: Lab.assets.exp5.plant, alt: APP.introAlt, attrs: { draggable: 'false' } }), spot), potFront);
       var stand = el('div', { class: 'intro-stand' }, el('div', { class: 'intro-shadow' }), zoom);
       var hint = el('p', { class: 'intro-hint', text: APP.introHint }), box = el('div', { class: 'exp-intro' }, stand, hint);
+      var raf = 0;
       function place() {                                         // the pot stands on the front half of the table, in the middle
-        var p = Lab.stage.project(new T.Vector3(POS.x, 0, POS.z + 1.2)), h = Math.round(Math.max(220, Math.min(p.y - 150, window.innerWidth * 0.42)));   // the whole plant fits under the progress bar
-        stand.style.left = p.x + 'px'; stand.style.top = p.y + 'px'; stand.style.height = h + 'px';
+        var p = Lab.stage.project(new T.Vector3(POS.x, 0, POS.z + 1.2));
+        if (isFinite(p.x) && isFinite(p.y) && p.y > 0) {
+          var h = Math.round(Math.max(220, Math.min(p.y - 150, window.innerWidth * 0.42)));   // the whole plant fits under the progress bar
+          stand.style.left = p.x + 'px'; stand.style.top = p.y + 'px'; stand.style.height = h + 'px';
+        }
       }
+      /* placed again every frame while the picture shows: the camera may still be moving in, or the stage may not have its size yet */
+      function follow() { place(); raf = requestAnimationFrame(follow); }
       spot.addEventListener('click', function () {
         if (box.classList.contains('zoom')) return;
+        cancelAnimationFrame(raf);                               // hold the plant still while it zooms
         X.touch(); Lab.audio.play('click'); box.classList.add('zoom');
-        setTimeout(function () { box.classList.add('gone'); lab.classList.remove('intro-on'); setTimeout(function () { box.remove(); }, 450); }, 1250);
+        setTimeout(function () { box.classList.add('gone'); lab.classList.remove('intro-on'); setTimeout(function () { cancelAnimationFrame(raf); box.remove(); }, 450); }, 1250);
       });
-      window.addEventListener('resize', place); requestAnimationFrame(place); place();
+      place(); follow();
       lab.classList.add('intro-on'); document.getElementById('hud').appendChild(box);
-      return { remove: function () { window.removeEventListener('resize', place); lab.classList.remove('intro-on'); box.remove(); } };
+      return { remove: function () { cancelAnimationFrame(raf); lab.classList.remove('intro-on'); box.remove(); } };
     }
     if (!Lab.noIntro && Lab.assets.exp5 && Lab.assets.exp5.plant) X.intro = intro();
 

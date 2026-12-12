@@ -43,6 +43,12 @@ A good answer lists all five rules (including the 90% usage rule and Vietnamese 
 
 ## Log (newest first)
 
+### 2026-12-12 (tối), Claude: TN5 sửa lỗi cây cà chua mở đầu không hiện trên trang GitHub
+
+- Người dùng mở link GitHub Pages từ trang chủ: chỉ thấy dòng nhắc, không thấy cây và chậu. Lý do có thể nhất: vị trí chậu chỉ tính một lần lúc dựng thí nghiệm, khi khung 3D chưa có kích thước, nên chậu bị đặt ra ngoài màn hình. Mở thẳng #exp5 thì không bị.
+- Sửa exp5.js intro(): place() chạy lại mỗi khung hình (requestAnimationFrame) cho đến khi bấm hoa, và bỏ qua kết quả không hợp lệ. Bỏ lắng nghe resize vì vòng lặp đã lo.
+- Kiểm tra: 133/133 test, RESET OK, chụp start và introZoom không lỗi. Chưa tái hiện được đúng đường đi từ trang chủ bằng trình duyệt tự động.
+
 ### 2026-12-12 (sáng), Claude: TN5 vẽ lại chậu cây ở màn hình mở đầu
 
 - Người dùng muốn chậu hoa phù hợp và đẹp hơn. Chậu nay là hai hình SVG trong exp5.js: lớp sau (vành trên và mặt đất) nằm sau ảnh cây, lớp trước (miệng chậu và thân chậu, có đổ bóng và vệt sáng) nằm trước ảnh, nên gốc cây cắm vào đất.
