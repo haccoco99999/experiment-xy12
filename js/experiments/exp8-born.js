@@ -11,8 +11,10 @@
   }
   X.ticks.push(function (dt, time) {
     if (kit && kit.group.visible) {
+      var roam = wander.speed > 0 && standing && (state.phase === PH.growth || state.phase === PH.adult);
+      if (kit.walk) kit.walk(roam, 0.6 + 0.4 * wander.speed);       // the pig model walks while it wanders (2026-12-12)
       kit.update(time);
-      if (wander.speed > 0 && (state.phase === PH.growth || state.phase === PH.adult)) { kit.group.position.x = BASE.x + Math.sin(time * 0.5 * wander.speed) * 0.9; kit.group.rotation.y = -1.0 + Math.cos(time * 0.5 * wander.speed) * 0.5; }
+      if (roam) { kit.group.position.x = BASE.x + Math.sin(time * 0.5 * wander.speed) * 0.9; kit.group.rotation.y = -1.0 + Math.cos(time * 0.5 * wander.speed) * 0.5; }
     }
   });
 
@@ -54,7 +56,7 @@
 
   /* ---------------- phase 9: the pig becomes an adult (md 21) ---------------- */
   X.enter[PH.adult] = function () {
-    kit.group.visible = true; kit.group.position.copy(BASE); kit.setPose('stand'); wander.speed = 0.6; kit.setAge(2);
+    kit.group.visible = true; kit.group.position.copy(BASE); kit.setPose('stand'); standing = true; wander.speed = 0.6; kit.setAge(2);
     X.shot('yard', 1000);
     X.tlRun('adult', {
       t0: 0, apply: function (t) { kit.setAge(ageOf('adult', t)); },

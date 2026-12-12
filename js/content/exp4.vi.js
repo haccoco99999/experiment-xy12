@@ -87,7 +87,8 @@
         'Nhấp vào chuột để xem thông tin.',
         'Chọn TRAO ĐỔI KHÍ hoặc TRAO ĐỔI NƯỚC, THỨC ĂN VÀ CHẤT THẢI. Em có thể làm nội dung nào trước cũng được.',
         'Làm theo yêu cầu trên màn hình: kéo khí vào hoặc ra khỏi cơ thể chuột, đặt thức ăn và bát nước gần chuột. Sau một lúc, chuột tự thải chất cặn bã và nước tiểu.',
-        'Kéo kính phóng đại đến chuột hoặc các vật xung quanh để nhìn rõ hơn. Bấm LÀM LẠI THÍ NGHIỆM bất cứ lúc nào để chơi lại từ đầu.'
+        'Kéo kính phóng đại đến chuột hoặc các vật xung quanh để nhìn rõ hơn. Bấm LÀM LẠI THÍ NGHIỆM bất cứ lúc nào để chơi lại từ đầu.',
+        'Mô hình chuột 3D: "House Mouse" của Jean-Christophe Sekinger (sketchfab.com/jc.sekinger), giấy phép CC BY 4.0. Lông chuột được đổi sang màu trắng như chuột bạch.'
       ],
       chooseTopic: 'CHỌN NỘI DUNG',
       chooseWfw: 'Hãy chọn TRAO ĐỔI NƯỚC, THỨC ĂN VÀ CHẤT THẢI trước nhé.',

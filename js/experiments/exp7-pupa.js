@@ -36,9 +36,9 @@
     await Lab.tween.value(1.6, function (k) { pu.setCrack(k); pu.group.rotation.z = Math.sin(k * 40) * 0.03 * k; }, { ease: Lab.tween.ease.linear }).promise;
     pu.group.rotation.z = 0; pu.setEmpty(true); Lab.audio.play('pop');
     /* 2. the butterfly pushes out of the split, head first, its wings small, wet and folded; it climbs onto the side of the empty case and holds on.
-       It is smaller than its parents and looks like its father (2026-12-09, the user's request). */
+       It is smaller than its parents (2026-12-09) and has green wings, a colour of its own (2026-12-12, the user's request). */
     var CLOSED = 1.6;
-    var b = X.newButterfly('male', { scale: 0.62 }), g = b.group, inside = V(hang.x, hang.y - 0.4, hang.z), out = V(hang.x + 0.02, hang.y - 0.74, hang.z + 0.04), spot = V(hang.x + 0.16, hang.y - 0.62, hang.z + 0.17);
+    var b = X.newButterfly('male', { scale: 0.62, look: 'young' }), g = b.group, inside = V(hang.x, hang.y - 0.4, hang.z), out = V(hang.x + 0.02, hang.y - 0.74, hang.z + 0.04), spot = V(hang.x + 0.16, hang.y - 0.62, hang.z + 0.17);
     g.rotation.set(0, Math.PI / 2 + 0.75, Math.PI / 2); g.position.copy(inside); b.mode = 'hold'; b.hold = CLOSED; b.setWingSize(0.2); g.scale.setScalar(0.45);
     stepTag.el.textContent = APP.emergeOut;
     await Lab.tween.value(2.6, function (k) { g.position.lerpVectors(inside, out, k); g.scale.setScalar(0.45 + 0.17 * k); b.setWingSize(0.2 + 0.08 * k); g.rotation.x = 0.12 * Math.sin(k * 18) * (1 - k); }, { ease: 'inOutSine' }).promise;

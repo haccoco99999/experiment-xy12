@@ -13,8 +13,8 @@
     Object.keys(show).forEach(function (k) { if (show[k].group.visible) show[k].update(time); });
     cell.sperms.forEach(function (s) { if (s.group.visible) s.update(time); if (s.mode === 'swim' && s.item.state === 'idle') swim(s, time); });
   });
-  function faceTo(g, from, to) {                                     // the nose (+x) looks at `to`
-    var d = to.clone().sub(from), len = d.length() || 1; g.rotation.set(0, Math.atan2(-d.z, d.x), Math.asin(Math.max(-1, Math.min(1, d.y / len))));
+  function faceTo(g, from, to) {                                     // the nose (+x) looks at `to`; since 2026-12-12 only a turn in the picture plane, so the flat sperm picture never shows its edge
+    var d = to.clone().sub(from); g.rotation.set(0, 0, Math.atan2(d.y, d.x));
   }
   function swim(s, time) {
     var b = s.base, a = s.ph, w = s.wob;
@@ -39,7 +39,9 @@
     g.position.copy(from); g.rotation.y = YAW[sex]; g.userData.pick = sex; X.scene.add(g);
     var ring = rings[sex] = new T.Mesh(new T.RingGeometry(0.95, 1.1, 40), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, fog: false }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(spot.x, 0.012, spot.z); ring.userData.noPick = true; X.scene.add(ring);
+    if (c.walk) c.walk(true, 1.4);                                    // it trots in (the pig model's walk, 2026-12-12)
     X.tween(1.1, function (k) { g.position.lerpVectors(from, spot, k); g.position.y = spot.y + Math.sin(k * Math.PI) * 1.4 * (1 - k); }, 'inOutQuad').then(function () {
+      if (c.walk) c.walk(false);
       Lab.fx.ringPulse(X.scene, spot, 0x4caf50, 1.5); ring.material.color.setHex(0x6fe07a); Lab.audio.play('ok');
       X.toast(sex === 'male' ? MD.right.male : both ? MD.right.bothPlaced : MD.right.female, { type: 'ok', ms: 5200 }); X.busy--; X.refresh();
     });
@@ -148,11 +150,19 @@
     var p0 = g.position.clone(), p1 = ep.clone().add(V(-1.7, 0.2, 0.2));
     await X.tween(0.9, function (k) { g.position.lerpVectors(p0, p1, k); faceTo(g, g.position, ep); }, 'inOutCubic');
     await X.tween(0.8, function (k) { egg.setGlow(k); });
-    Lab.audio.play('pop'); var p2 = g.position.clone();
-    await X.tween(1.0, function (k) { g.position.lerpVectors(p2, ep, k); g.scale.setScalar(1.1 * (1 - 0.7 * k)); }, 'inCubic');
-    g.visible = false; Lab.audio.play('ok'); Lab.fx.sparkles(X.scene, ep.clone(), 0xffe066, 16);
+    /* since 2026-12-12: the sperm wriggles in through the clear outer coat (zona pellucida) and fades; its nucleus (a small blue ball)
+       slides on to the egg's nucleus, the two join and the cell glows: the zygote */
+    Lab.audio.play('pop'); var p2 = g.position.clone(), pin = ep.clone().addScaledVector(ep.clone().sub(p2).normalize(), -0.8);
+    sp.speed = 1.6; sp.mat.depthTest = false;                     // seen through the clear coat while it goes in
+    await X.tween(1.4, function (k) { g.position.lerpVectors(p2, pin, k); faceTo(g, g.position, ep); g.scale.setScalar(1.1 * (1 - 0.3 * k)); if (sp.mat.transparent) sp.mat.opacity = 1 - Math.max(0, (k - 0.5) / 0.5); }, 'inOutSine');
+    var pn = new T.Mesh(new T.SphereGeometry(0.11, 16, 12), new T.MeshBasicMaterial({ color: 0xa8dcff, transparent: true, depthTest: false, fog: false })); pn.renderOrder = 9; pn.userData.noPick = true;
+    pn.position.copy(pin); X.scene.add(pn); g.visible = false;
+    var nucAt = egg.nucleus.getWorldPosition(V(0, 0, 0)), q0 = pin.clone();
     cell.sperms.forEach(function (s) { if (s !== sp) { s.mode = 'gone'; X.tween(1.4, function (k) { s.group.scale.setScalar(1.1 * (1 - k) + 0.001); }).then(function () { s.group.visible = false; }); } });
-    await X.tween(1.3, function (k) { egg.setZygote(k); });
+    await X.tween(1.3, function (k) { pn.position.lerpVectors(q0, nucAt, k); }, 'inOutSine');
+    Lab.audio.play('ok'); Lab.fx.sparkles(X.scene, nucAt.clone(), 0xffe066, 16);
+    await X.tween(1.3, function (k) { egg.setZygote(k); pn.scale.setScalar(Math.max(0.001, 1 - k)); pn.position.copy(egg.nucleus.getWorldPosition(V(0, 0, 0))); egg.setGlow(1 - 0.3 * Math.sin(k * Math.PI)); });
+    X.scene.remove(pn); pn.geometry.dispose(); pn.material.dispose();
     L.applyFertilize(state); UI.caption(MD.labels.zygoteTitle, { ms: 2600, cls: 'day' }); X.toast(MD.right.fertilized, { type: 'ok', ms: 7000 }); X.refresh();
     await X.wait(2.6); egg.setGlow(0.35); X.busy--; X.advance();
   }

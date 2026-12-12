@@ -1,37 +1,31 @@
-/* Experiment 7, part "sâu non": the fresh leaf dropped near the caterpillar (it turns, crawls to the edge and gnaws; the leaf gets bites) (md 15–16),
+/* Experiment 7, part "sâu non": right after hatching the caterpillar eats the plant leaf it sits on (it crawls to the near edge and gnaws; the leaf gets bites) (md 15–16;
+   since 2026-12-12, the user's request, there is no tray card LÁ CÂY any more: nothing is dropped, it starts by itself),
    then it grows by itself through three moults, each leaving the old skin behind (17–18), the ruler can be put next to it at any time (19),
    and when it is big enough it stops eating, climbs up the stem to the branch, hangs in a J shape and turns into a pupa (20). */
 (Lab.exp7mods = Lab.exp7mods || []).push(function (X) {
   'use strict';
   var T = X.T, L = X.L, MD = X.MD, APP = X.APP, UI = X.UI, state = X.state, V = X.V, Mo = X.Mo, PZ = X.PZ, el = X.U.el;
-  var fresh = null, ruler = null, rulerTag = null, skins = [];
-  var BASE = V(2.3, 1.8, PZ + 0.02), YAW = 0.3, LEAF = 1.3;                // the fresh leaf lies on the big leaf, its base here
-  X.SHOTS.larva = { cx: 2.6, cy: 1.95, cz: PZ + 0.2, w: 3.8, h: 2.4, pitch: 0.5, fov: 34 };
-  function edge(v) {                                                 // a point on the near edge of the fresh leaf (v = 0 base … 1 tip)
-    var hw = LEAF * 0.5 * 0.5 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.72)), 0.85) + 0.03, x = v * LEAF, c = Math.cos(YAW), s = Math.sin(YAW);
-    return V(BASE.x + x * c + hw * s, BASE.y + 0.04, BASE.z - x * s + hw * c);
+  var ruler = null, rulerTag = null, skins = [], leafK = 0, ray = new T.Raycaster(), down = V(0, -1, 0);
+  var LEAF = 2.5, V0 = 0.12, V1 = 0.52;                              // the plant leaf (Mo.hostPlant leafA, base at x 1.0); it is eaten from v 0.12 to 0.52, away from the eggs (v 0.62)
+  X.SHOTS.larva = { cx: 1.9, cy: 1.95, cz: PZ + 0.2, w: 3.8, h: 2.4, pitch: 0.5, fov: 34 };
+  function edge(v) {                                                 // a point on the near edge of the plant leaf (v = 0 base … 1 tip), on its top side
+    var hw = LEAF * 0.25 * Math.pow(Math.sin(Math.PI * Math.pow(v, 0.72)), 0.85) * 0.86, p = V(1.0 + v * LEAF, 4, PZ + 0.16 + hw);
+    X.plant.group.updateMatrixWorld(true); ray.set(p, down);
+    var hit = ray.intersectObject(X.plant.leafA.group, true)[0];
+    p.y = (hit ? hit.point.y : X.spot.leafTop(v, 0).y) + 0.02; return p;
   }
   function chomp(secs) { var h = X.larva.api.segs[0]; return Lab.tween.value(secs, function (k) { h.scale.setScalar(0.095 * (1 + 0.16 * Math.sin(k * secs * 26))); }, { ease: Lab.tween.ease.linear }).promise.then(function () { h.scale.setScalar(0.095); }); }
 
-  /* ---------------- the tray card LÁ CÂY ---------------- */
-  X.drops.leaf = function (id, zid) {
-    if (X.busy || X.growing) return { ok: false, message: APP.busy };
-    var r = L.decideLeaf(state, zid === 'larva');
-    if (!r.ok) return { ok: false, message: r.msg ? X.msgFor(r.msg) : MD.msg.locked };
-    feed(); return { ok: true };
-  };
   async function eat(k1, secs) {                                     // the leaf is eaten up to k1 (0 … 1) while the caterpillar crawls along the edge
-    var k0 = fresh.k, v0 = 0.3 + 0.5 * k0, v1 = 0.3 + 0.5 * k1;
-    Lab.tween.value(secs, function (t) { fresh.piece.setBites(k0 + (k1 - k0) * t); }, { ease: Lab.tween.ease.linear }); chomp(secs);
-    await X.walk([X.larva.g.position.clone(), edge(v0), edge((v0 + v1) / 2), edge(v1)], secs, null, Lab.tween.ease.linear); fresh.k = k1;
+    var k0 = leafK, v0 = V0 + (V1 - V0) * k0, v1 = V0 + (V1 - V0) * k1, leaf = X.plant.leafA;
+    Lab.tween.value(secs, function (t) { leaf.setBites(k0 + (k1 - k0) * t); }, { ease: Lab.tween.ease.linear }); chomp(secs);
+    await X.walk([X.larva.g.position.clone(), edge(v0), edge((v0 + v1) / 2), edge(v1)], secs, null, Lab.tween.ease.linear); leafK = k1;
   }
-  async function feed() {
-    X.busy++; X.closeLens(); X.leafBusy = true; X.touch(); X.refresh(); X.shot('larva', 1000);
-    var piece = Mo.leafPiece(LEAF, { bites: true, seed: 9 }); fresh = { piece: piece, k: 0 };
-    piece.group.position.set(BASE.x, BASE.y + 2.4, BASE.z); piece.group.rotation.y = YAW; X.scene.add(piece.group); Lab.audio.play('pop');
-    await Lab.tween.to(piece.group.position, { y: BASE.y }, 0.9, { ease: 'outBounce' }).promise;
+  /* called by exp7-egg.js when the caterpillar has reached the top of the leaf */
+  X.feed = async function () {
+    X.busy++; X.closeLens(); X.touch(); X.refresh(); X.shot('larva', 1400);
     var lv = X.larva; X.toast(MD.right.eating, { type: 'info', ms: 5200 });
-    await X.walk([lv.g.position.clone(), lv.g.position.clone().lerp(edge(0.3), 0.5).add(V(0, 0.08, 0)), edge(0.3)], 2.0);      // it turns to the leaf and crawls to it
+    await X.walk([lv.g.position.clone(), lv.g.position.clone().lerp(edge(V0), 0.5).add(V(0, 0.04, 0)), edge(V0)], 2.4);      // it turns to the edge of its leaf and crawls there
     await eat(0.34, 3.2);
     L.applyFeed(state); Lab.audio.play('ok'); Lab.fx.sparkles(X.scene, lv.g.position.clone().add(V(0, 0.4, 0)), 0xffe066, 8);
     lv.api.setSize(lv.size = (X.LEN[0] + X.LEN[1]) / 2 * 0.8); X.busy--; X.growing = true; X.refresh(); growth();

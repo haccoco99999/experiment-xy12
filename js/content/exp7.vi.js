@@ -107,9 +107,11 @@
       help: [
         'Kéo bướm đực và bướm cái từ khay bên trái, thả vào khu vườn. Sau đó kéo bướm đực đến gần bướm cái.',
         'Xem sơ đồ thụ tinh, bấm TIẾP TỤC, rồi kéo bướm cái từ khay lên lá cây để đẻ trứng.',
-        'Bấm CHUYỂN SANG GIAI ĐOẠN NỞ (em có thể kéo kính lúp đến cụm trứng để nhìn gần trước). Khi sâu non xuất hiện, kéo lá cây đến gần sâu để cho ăn. Kéo thước đo đến gần sâu để đo chiều dài.',
+        'Bấm CHUYỂN SANG GIAI ĐOẠN NỞ (em có thể kéo kính lúp đến cụm trứng để nhìn gần trước). Khi sâu non xuất hiện, sâu tự ăn chiếc lá nó đang đậu. Kéo thước đo đến gần sâu để đo chiều dài.',
         'Khi nhộng xuất hiện, bấm MẶT CẮT 3D để nhìn vào bên trong nhộng. Em có thể nhấp vào các chấm sáng để xem từng bộ phận. Sau đó bấm TUA NHANH THỜI GIAN VŨ HÓA.',
-        'Bướm mới bay đến bông hoa hút mật. Sau đó kéo bốn thẻ vào đúng thứ tự vòng đời. Bấm LÀM LẠI THÍ NGHIỆM bất cứ lúc nào để chơi lại từ đầu.'
+        'Bướm mới bay đến bông hoa hút mật. Sau đó kéo bốn thẻ vào đúng thứ tự vòng đời. Bấm LÀM LẠI THÍ NGHIỆM bất cứ lúc nào để chơi lại từ đầu.',
+        'Mô hình bướm 3D: "Butterfly" của Tyler Lazzareschi (sketchfab.com/tylerlazzareschi), giấy phép CC BY 4.0. Cánh bướm đực được đổi sang màu cam, cánh bướm mới nở sang màu xanh lá.',
+        'Mô hình cây hoa hồng 3D: "Rose Bush - Detailed" của ramakarl (sketchfab.com/ramakarl), giấy phép CC BY 4.0. Bông hồng hút mật lấy từ mô hình này, chiếc lá sâu ăn dùng ảnh lá của mô hình.'
       ],
       busy: 'Em chờ một chút nhé.',
       zone: 'KHU VỰC QUAN SÁT',

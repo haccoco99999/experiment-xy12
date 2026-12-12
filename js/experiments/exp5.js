@@ -63,9 +63,9 @@
     var th = {
       flower: thumb(function () { return Mo.tomatoFlower().group; }, { yaw: 0.3, pitch: 0.5 }),
       lens: thumb(function () { return Mo.magnifier(); }, { yaw: 0.3, pitch: 0.3 }),
-      stick: thumb(function () { var s = Mo.pollenStick().group; s.rotation.z = -0.6; return s; }, { yaw: 0.2, pitch: 0.3 })
+      stick: Lab.assets.exp5.bee                                      // the bee photo (it replaces the pollen stick of the md, see exp5-pollen.js)
     };
-    UI.setTray(CARDS.map(function (id) { return { id: id, label: MD.tray[id], thumb: th[id] }; }), { onClick: function (item) { if (item.id === 'flower' && !state.placed) return; } });
+    UI.setTray(CARDS.map(function (id) { return { id: id, label: id === 'stick' ? APP.bee : MD.tray[id], thumb: th[id] }; }), { onClick: function (item) { if (item.id === 'flower' && !state.placed) return; } });
 
     /* ------------------------------------------------------------------ side panel */
     var el = U.el;
@@ -86,6 +86,9 @@
         return el('div', { class: 'tl-item ' + ds[i] }, el('span', { class: 'tl-dot' }), el('span', { class: 'tl-text', text: d }));
       })));
     }
+    /* the photo of a real tomato flower (the user's picture), shown beside the 3D flower until the cut opens, and in the information table */
+    function photo(cls) { return el('img', { class: cls, attrs: { src: Lab.assets.exp5.flower, alt: APP.realPhoto, draggable: 'false' } }); }
+    function photoCard() { return el('div', { class: 'panel-card photo-card' }, photo('real-photo'), el('p', { class: 'photo-cap', text: APP.realPhoto })); }
     function renderPanel() {
       var stack = el('div', { class: 'panel-stack' }), key = L.promptKey(state);
       if (state.finished && X.finale && X.finaleShown) X.finale.render(stack);
@@ -97,6 +100,7 @@
           var canOpen = L.canOpenStructure(state);
           stack.appendChild(el('div', { class: 'panel-card task-card' }, el('p', { class: 'task-text', text: canOpen ? APP.lensHint : APP.dragLens }),
             canOpen ? button(MD.buttons.structure, 'btn-orange', function () { X.look.open(); }, !!X.busy) : null));
+          stack.appendChild(photoCard());
         } else {
           if (state.obsDone && !state.pollStarted) stack.appendChild(el('div', { class: 'panel-card task-card' }, el('p', { class: 'task-text', text: APP.obsDone }), button(MD.buttons.pollinate, 'btn-orange', function () { X.pollen.start(); }, !!X.busy)));
           else if (!state.obsDone) stack.appendChild(el('div', { class: 'panel-card task-card' }, el('p', { class: 'task-text', text: APP.tapDots })));
@@ -114,7 +118,8 @@
       UI.setProgress(MD.steps, L.stepStates(state));
       UI.setCard('flower', { ghost: state.placed });
       UI.setCard('lens', { ghost: Lab.lens.active() });
-      var c = UI.card('stick'); if (c) { c.classList.toggle('is-loaded', state.hasPollen); var lb = c.querySelector('.card-label'); if (lb) lb.textContent = state.hasPollen ? APP.loaded + ' · ' + MD.tray.stick : MD.tray.stick; }
+      var c = UI.card('stick');                                    // the bee card shows up only once pollination has started
+      if (c) { c.style.display = state.pollStarted ? '' : 'none'; c.classList.toggle('is-loaded', state.hasPollen); c.classList.toggle('is-ghost', state.pollinated); var lb = c.querySelector('.card-label'); if (lb) lb.textContent = state.hasPollen ? APP.loaded : APP.bee; }
       renderPanel(); Lab.loop.wake();
     };
 
@@ -134,7 +139,8 @@
       if (X.busy) return { ok: false, message: APP.busy };
       var r = L.decideTool(state, tool, zoneId);
       if (!r.ok) {
-        if (r.msg === 'pollenWrong' && X.pollen) X.pollen.spill(r.fall);
+        var beeMsg = tool === 'stick' && { collectWrong: APP.beeToAnther, pollenWrong: APP.beeToStigma }[r.msg];
+        if (beeMsg && X.pollen) { X.pollen.spill(r.fall, zoneId); return { ok: false, message: beeMsg }; }     // the bee hovers there, then flies off
         return { ok: false, message: X.msgFor(r.msg, r) };
       }
       L.applyTool(state, r.action);
@@ -165,7 +171,7 @@
       var t = MD.info;
       var html = '<table class="info-table"><thead><tr>' + t.head.map(function (h) { return '<th>' + X.esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         t.rows.map(function (r) { return '<tr><th>' + X.esc(r[0]) + '</th><td>' + X.esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table>';
-      var m = UI.modal(el('div', {}, el('div', { html: html }), el('div', { class: 'confirm-actions', style: { marginTop: '18px' } },
+      var m = UI.modal(el('div', {}, photo('real-photo info-photo'), el('div', { html: html }), el('div', { class: 'confirm-actions', style: { marginTop: '18px' } },
         el('button', { class: 'btn', text: t.close, attrs: { 'data-autofocus': '1', 'aria-label': 'Đóng' }, on: { click: function () { m.close(); } } }))), { wide: false });
     }
     function showLens() {

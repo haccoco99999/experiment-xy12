@@ -11,7 +11,7 @@
   var CARDS = ['cage1', 'cage2', 'chickA', 'chickB', 'lid', 'food', 'water', 'lamp'];
   var CAGE_COLOR = { 1: 0x2fb36a, 2: 0xf29a2e };
 
-  Lab.experiments.exp3 = { id: 'exp3', number: 3, title: APP.titlePrefix + MD.title, help: MD.help.concat([APP.helpReset]), create: create };
+  Lab.experiments.exp3 = { id: 'exp3', number: 3, title: APP.titlePrefix + MD.title, help: MD.help.concat([APP.helpReset, APP.helpCredit]), create: create };
 
   function create(ctx) {
     var scene = ctx.scene, env = Lab.env.build(scene);
@@ -67,6 +67,12 @@
       { id: 'water', label: MD.tray.water, thumb: th.water },
       { id: 'lamp', label: MD.tray.lamp, thumb: th.lamp }
     ], { onClick: function (item) { if (item.id === 'chickA' || item.id === 'chickB') showInfo(); } });
+    var alive = true;                                                  // set to false by dispose()
+    Mo.chickReady(function () {                                        // the chick's picture may still be loading when the tray is made: bake its picture again
+      if (!alive) return;
+      th.chick = thumb(function () { return Mo.chick().group; }, { yaw: 0.55, pitch: 0.15 });
+      ['chickA', 'chickB'].forEach(function (id) { var img = document.querySelector('.card[data-id="' + id + '"] img'); if (img) img.src = th.chick; });
+    });
 
     /* ------------------------------------------------------------------ side panel: the two temperature panels + start */
     var thermo1 = UI.thermostat({ label: MD.cageName[1], value: L.CAGE1_TEMP, min: 0, max: 60, fixedNote: MD.msg.fixedTemp });
@@ -322,7 +328,7 @@
     Lab.loop.wake();
 
     return {
-      dispose: function () { clearInterval(hintTimer); Lab.stage.onPick(null); extraFx.forEach(function (f) { if (f && f.stop) f.stop(); }); },
+      dispose: function () { alive = false; clearInterval(hintTimer); Lab.stage.onPick(null); extraFx.forEach(function (f) { if (f && f.stop) f.stop(); }); },
       /* small handle for automated tests */
       api: {
         state: function () { return state; }, cages: cages, chicks: chicks, brains: brains, drop: handleDrop, start: startNow,

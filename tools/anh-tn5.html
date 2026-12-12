@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Ảnh thí nghiệm 5</title></head>
+<body>
+<!-- Developer helper (2026-12-12): makes the two pictures of Experiment 5 small enough to embed.
+     Open it in headless Edge or Chrome with --allow-file-access-from-files and --dump-dom. It reads, next to this file's folder,
+     assets/thi-nghiem-5/hoa-ca-chua-that.png (put the originals there first; they are not kept in git: the real flower photo, kept with its garden background) and
+     assets/thi-nghiem-5/ong.png (the bee, already on a transparent background). For the bee it clears the faint grey speckles,
+     removes the small star mark in the bottom right corner and trims the empty border.
+     The result (WebP) is written into the pre element "out" as JSON; tools/make-exp5-photos.mjs saves and embeds it. -->
+<pre id="out">working</pre>
+<script>
+(async function () {
+  function load(u) { return new Promise(function (ok, bad) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = bad; im.src = u; }); }
+  var base = '../assets/thi-nghiem-5/', res = {};
+  try {
+    var f = await load(base + 'hoa-ca-chua-that.png'), fw = f.width * 0.94, fh = f.height * 0.92, W = 900, H = Math.round(W * fh / fw);     // the corner with the star mark is cut off
+    var c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(f, f.width * 0.03, 0, fw, fh, 0, 0, W, H);
+    res.flower = c.toDataURL('image/webp', 0.82);
+    var b = await load(base + 'ong.png'), S = b.width, c2 = document.createElement('canvas'); c2.width = S; c2.height = b.height;
+    var g = c2.getContext('2d'); g.drawImage(b, 0, 0); var d = g.getImageData(0, 0, S, b.height), p = d.data, x, y, k, x0 = S, y0 = b.height, x1 = 0, y1 = 0;
+    for (y = 0; y < b.height; y++) for (x = 0; x < S; x++) {
+      k = (y * S + x) * 4;
+      if (x > S * 0.9 && y > b.height * 0.9) p[k + 3] = 0;                        // the star mark
+      if (p[k + 3] < 110) p[k + 3] = 0;                                              // faint speckles
+      if (p[k + 3] > 0) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    g.putImageData(d, 0, 0);
+    var w = x1 - x0 + 1, h = y1 - y0 + 1, sc = 560 / Math.max(w, h), c3 = document.createElement('canvas');
+    c3.width = Math.round(w * sc); c3.height = Math.round(h * sc); c3.getContext('2d').drawImage(c2, x0, y0, w, h, 0, 0, c3.width, c3.height);
+    res.bee = c3.toDataURL('image/webp', 0.85); res.beeSize = [c3.width, c3.height];
+    document.getElementById('out').textContent = JSON.stringify(res);
+  } catch (e) { document.getElementById('out').textContent = 'ERROR ' + e; }
+})();
+</script>
+</body></html>

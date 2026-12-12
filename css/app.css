@@ -384,6 +384,10 @@ body.is-turning, body.is-turning .stage-canvas { cursor: grabbing !important; }
 .tag3d.hot.done .hotdot { opacity: .45; background: #7bd88f; box-shadow: none; }
 @keyframes hotpulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); box-shadow: 0 0 0 10px rgba(255, 171, 61, .25), 0 4px 10px rgba(0, 0, 0, .35); } }
 .card.is-loaded::before { content: ''; position: absolute; top: 8px; right: 10px; width: 12px; height: 12px; border-radius: 50%; background: #ffe14d; box-shadow: -11px 5px 0 -2px #ffcf00, -4px 13px 0 -3px #ffe14d; z-index: 2; }
+.photo-card { padding: 10px; }
+.real-photo { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 2px 8px rgba(60, 45, 20, .18); }
+.photo-cap { margin: 8px 2px 0; font-size: 13px; font-weight: 700; color: #5a5446; text-align: center; }
+.info-photo { max-width: 420px; margin: 0 auto 14px; }
 .timeline { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; text-align: center; }
 .tl-item { display: grid; gap: 4px; justify-items: center; font-size: 12px; font-weight: 800; color: var(--ink-soft); }
 .tl-dot { width: 18px; height: 18px; border-radius: 50%; background: #dfe8df; border: 3px solid #c9d7c9; }
@@ -415,18 +419,19 @@ body.is-turning, body.is-turning .stage-canvas { cursor: grabbing !important; }
 .fert-box.female { color: #0a5a9c; border-color: #3ea6ff; }
 .fert-plus, .fert-arrow { font-size: 26px; font-weight: 800; color: var(--tertiary); line-height: 1; }
 .fert-step { font-size: 20px; font-weight: 800; color: var(--primary); letter-spacing: .4px; }
-.fert-arena { position: relative; width: min(560px, 80vw); height: 130px; border-radius: 18px; background: radial-gradient(circle at 75% 50%, #edf3e6, #fffaf0 70%); border: 2px solid #e3d8c6; overflow: hidden; }
-.fert-egg { position: absolute; right: 14%; top: 50%; width: 92px; height: 92px; margin-top: -46px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffbe6, #ffe9a6 70%, #f5cf6a); border: 3px solid #f0c04a; transition: box-shadow .5s, background .5s; }
-.fert-nucleus { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #ffb86b; opacity: .85; }
-.fert-egg.joined { box-shadow: 0 0 0 8px rgba(255, 224, 102, .45), 0 0 28px 12px rgba(255, 210, 74, .8); background: radial-gradient(circle at 40% 35%, #fff8d0, #ffe066 75%, #ffc94a); }
-.fert-sperm { position: absolute; left: 4%; top: 50%; width: 74px; height: 18px; margin-top: -9px; display: flex; align-items: center; }
-.fert-head { width: 20px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 60% 40%, #7fb8f0, #3f8fe0 70%); flex: none; }
-/* the tail is a soft wave that ripples back along its length (2026-12-09: no longer a stiff straight bar) */
-.fert-tail { flex: 1; height: 18px; margin-right: -3px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='18'%3E%3Cpath d='M0 9 Q7 1 14 9 T28 9' fill='none' stroke='%233f8fe0' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x 0 0 / 28px 18px;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%); mask-image: linear-gradient(90deg, transparent, #000 70%); animation: fert-wave .5s linear infinite; }
-@keyframes fert-wave { to { background-position: -28px 0; } }
-@media (prefers-reduced-motion: reduce) { .fert-tail { animation: none; } }
-.fert-sperm.gone { display: none; }
+.fert-arena { position: relative; width: min(560px, 80vw); height: 260px; border-radius: 18px; background: radial-gradient(circle at 72% 55%, #243548, #101a26 75%); border: 2px solid #3a4a5c; overflow: hidden; }
+/* since 2026-12-12 the cells are pictures (js/content/fert-photos.js); the sperm is a canvas drawn with a waving tail (exp7-bfly.js) */
+.fert-egg { position: absolute; right: 10%; bottom: 14px; height: 172px; width: auto; transition: filter .8s; }
+.fert-egg.joined { filter: drop-shadow(0 0 14px rgba(255, 214, 90, .9)) brightness(1.1); }
+.fert-sperm { position: absolute; left: 0; top: 0; transform-origin: calc(100% - 7px) 50%; pointer-events: none; }
+.fert-dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.fert-dot.male { background: radial-gradient(circle, #e6f4ff, #6fb6f2 70%); box-shadow: 0 0 10px 3px rgba(130, 196, 255, .9); }
+.fert-dot.show { opacity: 1; }
+.fert-glow { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 200, .95), rgba(255, 200, 80, .55) 55%, transparent 72%); opacity: 0; transform: scale(.6); transition: opacity .6s, transform 1s; pointer-events: none; }
+.fert-glow.show { opacity: .7; }
+.fert-glow.joined { opacity: 1; transform: scale(2.2); animation: fert-pulse 1.6s ease-in-out .8s infinite alternate; }
+@keyframes fert-pulse { to { transform: scale(1.7); opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .fert-glow.joined { animation: none; } }
 .fert-result, .fert-msg { opacity: 0; transition: opacity .5s; margin: 0; font-weight: 800; }
 .fert-result { font-size: 18px; color: var(--secondary); }
 .fert-msg { font-size: 15px; color: var(--ink-soft); max-width: 520px; }

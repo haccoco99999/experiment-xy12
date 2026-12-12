@@ -4,7 +4,11 @@
    • Mo.ruler(): natural length 1 along x, so a ruler put inside a scaled caterpillar group is as long as the caterpillar.
    • Mo.hostPlant(): a pot with a stem, a perch branch and four big leaves. leafA (the egg and feeding leaf) is at x 1 … 3.5, y about 1.75. It stands at the origin;
      the experiment moves the whole group. api.branchAt(u) = a point on the perch branch (u 0 … 1, local).
-     Since 2026-11-15 the plant also has one flower on a side stem (the new butterfly drinks nectar there, scenario file 2.10); api.flowerAt = its centre (local). */
+     Since 2026-11-15 the plant also has one flower on a side stem (the new butterfly drinks nectar there, scenario file 2.10); api.flowerAt = its centre (local).
+     Since 2026-12-12 (the user's model) it is a rose bush: the 3D model "Rose Bush - Detailed" (Lab.assets.roseGlb, js/three/glb.js) grows from the pot
+     around the parts the experiment uses, which keep their places: the egg and feeding leaf leafA (now a big rose leaf coloured with the model's leaf
+     picture), the perch branch (a rose cane) and the nectar flower (a single pink rose). The other drawn leaves are gone. Mo.roseReady(fn) runs fn
+     once the pictures are in. The plant before: ../_sao-luu-tep-nhap/hostplant-truoc-hoa-hong-2026-12-12.js. */
 (function (Lab) {
   'use strict';
   var T = window.THREE, M = Lab.mat, P = Lab.prim, U = Lab.util, Mo = Lab.models;
@@ -19,11 +23,42 @@
     var m = new T.Mesh(tube.geometry, mat); m.castShadow = true; m.userData.curve = curve; m.userData.noPick = true; return m;
   }
 
+  /* o.photo (a data URL of a leaf picture: stalk on the left, tip on the right, see-through around it) colours a leaf. Every column of the picture
+     becomes one row of the leaf, stretched from edge to edge, because the blade's u goes from edge to edge in every row. Made once per picture. */
+  var photoCache = {};
+  function photoTex(src) {
+    if (photoCache[src]) return photoCache[src];
+    var W = 256, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; tex.userData = { shared: true };
+    var g = cv.getContext('2d'); g.fillStyle = '#3f7a2e'; g.fillRect(0, 0, W, H);
+    var im = new Image();
+    im.onload = function () {
+      var iw = im.width, ih = im.height, sc = document.createElement('canvas'); sc.width = iw; sc.height = ih;
+      var sg = sc.getContext('2d'); sg.drawImage(im, 0, 0); var a = sg.getImageData(0, 0, iw, ih).data, cols = [], x0 = iw, x1 = 0, x, y, k;
+      for (x = 0; x < iw; x++) {
+        var lo = -1, hi = -1; for (y = 0; y < ih; y++) if (a[(y * iw + x) * 4 + 3] > 128) { if (lo < 0) lo = y; hi = y; }
+        cols.push([lo, hi]); if (lo >= 0 && hi - lo > ih * 0.06) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); }    // the blade (not the thin stalk)
+      }
+      var out = g.getImageData(0, 0, W, H), o = out.data;
+      for (k = 0; k < H; k++) {                                       // canvas row k: the tip at the top (v = 1), the stalk end at the bottom
+        var sx = Math.round(x1 - (x1 - x0) * k / (H - 1)), c = cols[sx]; if (c[0] < 0) continue;
+        for (var u = 0; u < W; u++) {
+          var sy = Math.round(c[0] + 2 + (c[1] - c[0] - 4) * u / (W - 1)), si = (sy * iw + sx) * 4, di = (k * W + u) * 4;
+          o[di] = a[si]; o[di + 1] = a[si + 1]; o[di + 2] = a[si + 2]; o[di + 3] = 255;
+        }
+      }
+      g.putImageData(out, 0, 0);
+      tex.needsUpdate = true; Lab.loop.wake(); photoCache[src].ready = true;
+    };
+    im.src = src;
+    return (photoCache[src] = tex);
+  }
+
   Mo.leafPiece = function (length, o) {
     o = o || {};
     var g = new T.Group(), holder = new T.Group(); g.add(holder); holder.rotation.y = -Math.PI / 2;
     var geo = P.leaf({ length: length, width: length * 0.5, cup: 0.14, tip: 0.2, su: 8, sv: 14 });
-    var mat = M.leafy(M.std(o.color || 0x4e8c38, { map: M.tex.leaf('bean'), roughness: 0.45, side: T.DoubleSide }));
+    var mat = M.leafy(M.std(o.photo ? 0xffffff : (o.color || 0x4e8c38), { map: o.photo ? photoTex(o.photo) : M.tex.leaf('bean'), roughness: 0.45, side: T.DoubleSide }));
     var W = 128, H = 256, cv, cx, alpha, bites = [], R = U.rng(o.seed || 5);
     /* the alpha map gives every leaf a finely toothed (serrated) edge, like the plant in the picture; with bites:true it is also gnawed */
     cv = document.createElement('canvas'); cv.width = W; cv.height = H; cx = cv.getContext('2d');
@@ -31,10 +66,12 @@
     if (o.bites) {
       /* the caterpillar walks along the u = 1 edge and eats there (v 0.3 … 0.8): big bites out of that edge, and holes right through the blade beside it.
          They are sorted by v, so they appear where the caterpillar is at that moment. */
-      for (var i = 0; i < 16; i++) bites.push({ side: i % 5 === 4 ? 0 : 1, v: 0.32 + 0.5 * (i / 15) + (R() - 0.5) * 0.06, r: 12 + R() * 9 });
+      /* o.biteV = [from, to]: the part of the leaf that is eaten (default 0.3 … 0.8); o.biteScale makes the bites smaller on a big leaf */
+      var bv = o.biteV || [0.3, 0.8], bs = bv[1] - bv[0], sc = o.biteScale || 1;
+      for (var i = 0; i < 16; i++) bites.push({ side: i % 5 === 4 ? 0 : 1, v: bv[0] + 0.02 + bs * (i / 15) + (R() - 0.5) * 0.06 * bs / 0.5, r: (12 + R() * 9) * sc });
       for (i = 0; i < 9; i++) {
-        var hv = 0.31 + 0.5 * (i / 8) + (R() - 0.5) * 0.04, hu = 0.66 + R() * 0.16, blobs = [];     // close to the edge the caterpillar walks on (u = 1), at its place v
-        for (var j = 0; j < 3; j++) blobs.push({ du: (R() - 0.5) * 12, dv: (R() - 0.5) * 16, r: 5 + R() * 6 });
+        var hv = bv[0] + 0.01 + bs * (i / 8) + (R() - 0.5) * 0.04 * bs / 0.5, hu = 0.66 + R() * 0.16, blobs = [];     // close to the edge the caterpillar walks on (u = 1), at its place v
+        for (var j = 0; j < 3; j++) blobs.push({ du: (R() - 0.5) * 12 * sc, dv: (R() - 0.5) * 16 * sc, r: (5 + R() * 6) * sc });
         bites.push({ hole: true, u: hu, v: hv, blobs: blobs });
       }
       bites.sort(function (a, b) { return a.v - b.v; });
@@ -102,26 +139,67 @@
     geo.rotateX(-Math.PI / 2); geo.computeVertexNormals(); return geo;
   }
 
+  /* where the rose bush stands in the pot, how big it is (the model is 5.8 high), its turn, and how much it is flattened front to back */
+  var BUSH = { x: -0.1, z: -0.3, s: 0.74, yaw: 0, depth: 0.45 };
+  Mo.roseReady = function (fn) {
+    var RG = Lab.assets.roseGlb; if (!RG) { fn(); return; }
+    Lab.glb.ready(RG, function () { var t = photoTex(RG.pics.p0); (function wait() { if (t.ready) fn(); else setTimeout(wait, 30); })(); });
+  };
+
   Mo.hostPlant = function () {
     var g = new T.Group(); g.name = 'hostPlant';
-    var potMat = M.std(0xc77a52, { map: M.tex.terracotta(), roughness: 0.8, side: T.DoubleSide }), stemMat = M.std(0x76844a, { roughness: 0.65 });
+    var RG = Lab.assets.roseGlb;
+    var potMat = M.std(0xc77a52, { map: M.tex.terracotta(), roughness: 0.8, side: T.DoubleSide }), stemMat = M.std(RG ? 0x5d8a2c : 0x76844a, { roughness: 0.6 });
     /* a plain clay pot with a thick rolled rim, as in the picture (same height and opening as before) */
     var pot = new T.Mesh(P.lathe([[0, 0], [0.6, 0], [0.63, 0.04], [0.79, 0.84], [0.85, 0.85], [0.885, 0.9], [0.9, 1.0], [0.885, 1.08], [0.86, 1.1], [0.74, 1.1], [0.7, 0.2], [0, 0.2]], 48), potMat);
     pot.castShadow = pot.receiveShadow = true; pot.userData.noPick = true; g.add(pot);
     var soil = new T.Mesh(new T.CircleGeometry(0.735, 32), M.std(0xffffff, { map: M.tex.soil('rich', 'top'), roughness: 1 })); soil.rotation.x = -Math.PI / 2; soil.position.y = 1.0; soil.userData.noPick = true; g.add(soil);
-    g.add(branch([V(0, 1.0, 0), V(0.05, 2.0, 0.02), V(0, 3.0, 0), V(0.12, 3.9, -0.04)], 0.1, 0.05, stemMat, 16));
+    var main = branch([V(0, 1.0, 0), V(0.05, 2.0, 0.02), V(0, 3.0, 0), V(0.12, 3.9, -0.04)], RG ? 0.075 : 0.1, RG ? 0.04 : 0.05, stemMat, 16); g.add(main);
+    if (RG) {                                                       // a rose cane has thorns: a few small ones on the main stem (none on the perch branch, where the butterflies sit)
+      var thornMat = M.std(0x8a4a3a, { roughness: 0.5 });
+      [[0.12, 0.6], [0.24, 2.6], [0.37, 4.4], [0.5, 1.2], [0.62, 3.3], [0.82, 5.5]].forEach(function (t) {
+        var p = main.userData.curve.getPoint(t[0]), th = new T.Mesh(new T.ConeGeometry(0.022, 0.09, 6), thornMat), a = t[1];
+        var r = 0.075 - 0.035 * t[0]; th.position.set(p.x + Math.cos(a) * r, p.y, p.z + Math.sin(a) * r); th.rotation.set(Math.sin(a) * 1.2, 0, -Math.cos(a) * 1.2 - 0.3 * Math.cos(a)); th.userData.noPick = true; g.add(th);
+      });
+    }
     var perch = branch([V(0.02, 3.0, 0), V(0.9, 3.22, 0.05), V(1.9, 3.32, 0.1), V(2.9, 3.26, 0.1)], 0.07, 0.03, stemMat, 14); g.add(perch);
     g.add(branch([V(0.04, 1.55, 0.02), V(0.5, 1.65, 0.12), V(1.0, 1.75, 0.16)], 0.045, 0.03, stemMat, 8));
-    g.add(branch([V(-0.02, 1.35, 0), V(-0.5, 1.45, 0.08), V(-0.95, 1.55, 0.12)], 0.045, 0.03, stemMat, 8));
+    if (!RG) g.add(branch([V(-0.02, 1.35, 0), V(-0.5, 1.45, 0.08), V(-0.95, 1.55, 0.12)], 0.045, 0.03, stemMat, 8));
     /* a leaf turned by yaw (around y) and lifted by pitch */
     function place(piece, pos, yaw, pitch) { var a = new T.Group(), b = new T.Group(); a.position.copy(pos); a.rotation.y = yaw; b.rotation.z = pitch; a.add(b); b.add(piece.group); g.add(a); return piece; }
-    var leafA = place(Mo.leafPiece(2.5, { seed: 3 }), V(1.0, 1.75, 0.16), 0, 0);
-    place(Mo.leafPiece(2.1, { seed: 4, color: 0x56953f }), V(-0.95, 1.55, 0.12), Math.PI, 0);
-    place(Mo.leafPiece(1.7, { seed: 6, color: 0x4a873a }), V(0.1, 3.6, -0.05), 2.5, 0.55);
-    place(Mo.leafPiece(1.4, { seed: 8, color: 0x56953f }), V(1.25, 3.26, 0.0), Math.PI / 2 + 0.2, 0.3);
+    var leafA = place(Mo.leafPiece(2.5, { seed: 3, bites: true, biteV: [0.1, 0.52], biteScale: 0.7, photo: RG && RG.pics.p0 }), V(1.0, 1.75, 0.16), 0, 0);     // the caterpillar eats this leaf (2026-12-12)
+    if (RG) {
+      /* the rose bush: it grows from the soil, flattened front to back so that it stays behind the leaf, the branch and the flower the student uses */
+      var bush = Lab.glb.build(RG, { material: function (p) { p.side = T.DoubleSide; p.roughness = 0.62; } });
+      var bg = new T.Group(); bg.position.set(BUSH.x, 1.0, BUSH.z); bg.rotation.y = BUSH.yaw; bg.scale.set(BUSH.s, BUSH.s, BUSH.s * BUSH.depth); bg.add(bush.top); g.add(bg);
+      bush.meshes.forEach(function (m) { m.userData.noPick = true; m.castShadow = true; m.receiveShadow = true; });
+    } else {
+      place(Mo.leafPiece(2.1, { seed: 4, color: 0x56953f }), V(-0.95, 1.55, 0.12), Math.PI, 0);
+      place(Mo.leafPiece(1.7, { seed: 6, color: 0x4a873a }), V(0.1, 3.6, -0.05), 2.5, 0.55);
+      place(Mo.leafPiece(1.4, { seed: 8, color: 0x56953f }), V(1.25, 3.26, 0.0), Math.PI / 2 + 0.2, 0.3);
+    }
     /* the flowers: a side stem to the left carries a small cluster like the picture: the nectar flower (FC, the butterfly drinks here), two more open flowers
        and some pink buds. All of them sit below or beside FC, so the butterfly that lands above FC never touches them. */
     var FC = V(-1.35, 2.78, 0.3);
+    if (RG && RG.bloom) {
+      /* with the rose bush: the nectar flower is one real rose cut out of the model (tools/make-glb-data.mjs, data.bloom), opening upwards and
+         leaning a little towards the student. Its open middle comes up to about FC, so the butterfly that drinks above FC sits on the petals. */
+      var BL = RG.bloom, bgeo = new T.BufferGeometry(), raw = function (s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+      bgeo.setAttribute('position', new T.BufferAttribute(new Float32Array(raw(BL.geo.p)), 3));
+      bgeo.setAttribute('uv', new T.BufferAttribute(new Float32Array(raw(BL.geo.uv)), 2));
+      bgeo.setIndex(new T.BufferAttribute(BL.geo.i32 ? new Uint32Array(raw(BL.geo.i)) : new Uint16Array(raw(BL.geo.i)), 1));
+      bgeo.computeVertexNormals();
+      var RS = 1.15, HALF = 0.3 * RS, LEAN = 0.4;                                       // the cut rose is 0.6 across in its own units
+      var rose = new T.Mesh(bgeo, bush.byName['Object_' + BL.node].material.clone()); rose.rotation.z = Math.PI / 2; rose.scale.setScalar(RS); // its open face looks along +x: turn it to +y
+      var rg = new T.Group(), up = V(0, 1, 0).applyEuler(new T.Euler(LEAN, 0, 0)); rg.rotation.x = LEAN; rg.position.copy(FC).addScaledVector(up, -HALF + 0.2); rg.add(rose); g.add(rg);
+      var base = rg.position.clone().addScaledVector(up, -HALF * 0.85);
+      rose.castShadow = true; rose.userData.noPick = true;
+      var fstem = branch([V(-0.01, 1.95, 0), V(-0.6, 2.0, 0.12), V(-1.1, 2.0, 0.22), base], 0.045, 0.028, stemMat, 10); g.add(fstem);
+      [[0.35, 0.5, 1], [0.62, -0.6, -1]].forEach(function (s) {                         // two small rose leaves on the flower stem
+        place(Mo.leafPiece(0.9, { seed: 11 + s[2], photo: RG.pics.p0 }), fstem.userData.curve.getPoint(s[0]), s[1] + (s[2] > 0 ? 0 : Math.PI), 0.35);
+      });
+      return { group: g, leafA: leafA, flowerAt: FC.clone(), branchAt: function (u) { return perch.userData.curve.getPoint(cl(u)); } };
+    }
     g.add(branch([V(-0.01, 2.25, 0), V(-0.7, 2.5, 0.12), V(-1.2, 2.62, 0.25), FC.clone().add(V(0, -0.06, 0))], 0.04, 0.025, stemMat, 10));
     var fork = V(-1.05, 2.58, 0.2), deco = new T.Group(); g.add(deco);
     function flower(at, size, tilt, turn) {

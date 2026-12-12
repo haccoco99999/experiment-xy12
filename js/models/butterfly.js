@@ -1,6 +1,6 @@
 /* Butterfly models for Experiment 7, built from simple shapes (1 unit = 10 cm, everything is drawn bigger than life).
-   • Mo.butterfly(sex, o): 'male' (pale cream, fine black veins) or 'female' (white-grey, soft black dots). Nose points to +x, up is +y, the wings spread along ±z.
-     The body is small and slim next to the wings; the feet are at y = -Mo.BUTTERFLY_FEET (times o.scale), so a perch point that high above a branch puts them on it.
+   • Mo.butterfly(sex, o): 'male' (orange) or 'female' (blue), the look of 2026-12-09 morning brought back on 2026-12-12, with the splayed legs of the
+     realistic version. Nose points to +x, up is +y, the wings spread along ±z; the feet are at y = -Mo.BUTTERFLY_FEET (times o.scale), so a perch point that high above a branch puts them on it.
      api.mode = 'fly' | 'perch' | 'rest' (wings closed over the back) | 'tremble' | 'hold' (angle api.hold), api.update(time) moves the wings,
      api.setWingSize(k) makes them small and crumpled (0.3) or full size (1), api.tail = the tip of the abdomen (local x, negative).
    • Mo.eggs(): a small cluster hanging under a leaf (setDark, setCrack, setHatched).
@@ -18,122 +18,130 @@
     m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); return m;
   }
 
-  /* ---------------------------------------------------------------- wings
-     Each side is one flat wing (fore + hind together) painted on a 600 x 465 canvas: the left 300 px are the right wings with the body axis at x = 0,
-     the right 300 px are the left wings mirrored (body axis at x = 300). Row 225 is where the wings join the thorax. */
-  var AW = 600, AH = 465, HALF = 300, ROOT_ROW = 225, PX = 0.0031;            // PX: size of one picture pixel in model units
-  var FEET = 0.13;                                                     // how far below the body centre the feet are
+  /* since 2026-12-12 (evening) the adult is the 3D model "Butterfly" by Tyler Lazzareschi (sketchfab.com/tylerlazzareschi, CC-BY-4.0),
+     embedded in js/models/butterfly-data.js. The model lies flat with the head at +y and the legs at +z; here it is turned so the nose points to +x,
+     the back to +y and the wings spread along ±z, and scaled by GLB_K. The wing hinge (model x = 0, z = 0) and the thorax centre (model y = 2.45)
+     come to the origin. The female keeps the model's blue wings, the male has an orange copy and the new butterfly from the pupa (look 'young') a green one
+     (tools/anh-buom-glb.html; green added 2026-12-12 at the user's request, so the young one looks different from both parents). */
+  var GLB = Lab.assets && Lab.assets.butterflyGlb, GLB_K = 0.42, GLB_Y0 = 2.45;
+  /* the wing pictures start decoding as soon as this file loads; Mo.butterflyReady(fn) calls fn once they are all ready (at once if they already are),
+     so the tray pictures can be made again with the colours (exp7.js) */
+  var glbImg = {}, glbWait = [], GLB_PIC = { female: 'blue', male: 'orange', young: 'green' };
+  function glbLoaded() { return Object.keys(GLB_PIC).every(function (k) { return glbImg[k] && glbImg[k].complete; }); }
+  if (GLB) Object.keys(GLB_PIC).forEach(function (k) {
+    var im = new Image(); im.onload = function () { if (glbLoaded()) { var w = glbWait; glbWait = []; w.forEach(function (fn) { fn(); }); } }; im.src = GLB[GLB_PIC[k]] || GLB.orange; glbImg[k] = im;
+  });
+  Mo.butterflyReady = function (fn) { if (!GLB || glbLoaded()) fn(); else glbWait.push(fn); };
+  var FEET = GLB ? 0.51 * GLB_K : 0.27;                                // how far below the body centre the feet are (the longest leg of the model)
   Mo.BUTTERFLY_FEET = FEET;
-  var LOOK = { male: { body: 0x2e2822 }, female: { body: 0x3c3c3e } };
-  var wingCache = {};
-  function bez(seg, n, out) {                                         // points along cubic curves [x0,y0, x1,y1, x2,y2, x3,y3]
-    for (var i = 0; i <= n; i++) { var t = i / n, u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
-      out.push([a * seg[0] + b * seg[2] + c * seg[4] + d * seg[6], a * seg[1] + b * seg[3] + c * seg[5] + d * seg[7]]); }
-    return out;
-  }
-  function outline(segs) { var p = []; segs.forEach(function (s) { bez(s, 16, p); }); return p; }
-  var SHAPE = {                                                       // wing outlines in half-picture pixels (x out from the body, y down)
-    root: [16, 228],
-    hind: outline([[16, 236, 80, 226, 170, 228, 222, 262], [222, 262, 262, 300, 255, 380, 205, 420], [205, 420, 160, 450, 90, 450, 55, 410], [55, 410, 30, 370, 18, 300, 16, 236]]),
-    fore: outline([[14, 212, 60, 150, 170, 40, 288, 22], [288, 22, 296, 70, 280, 150, 240, 200], [240, 200, 215, 225, 190, 240, 165, 245], [165, 245, 110, 250, 50, 245, 14, 232]]),
-    /* veins as on a real wing: a closed cell near the body, and the veins run from the edge of that cell out to the margin */
-    foreCell: [[18, 224], [150, 150], [160, 185], [20, 232]],
-    foreVeins: [[18, 220, 200, 50], [150, 150, 262, 34], [152, 157, 287, 72], [155, 168, 281, 126], [160, 185, 255, 182], [128, 193, 222, 216], [88, 205, 172, 243], [20, 232, 120, 246]],
-    hindCell: [[18, 238], [110, 270], [120, 302], [20, 248]],
-    hindVeins: [[18, 236, 222, 262], [110, 270, 249, 302], [114, 283, 253, 346], [120, 302, 233, 392], [96, 294, 196, 425], [66, 282, 150, 442], [40, 266, 100, 437], [22, 250, 56, 410]]
+
+  /* ---------------------------------------------------------------- the adult butterfly
+     Since 2026-12-12 (user request) it looks again like the version of 2026-12-09 morning (commit e67a30c): a round body, an orange male
+     and a blue female with dark veins and white dots. The legs stay the splayed ones of the realistic version (three on each side, front,
+     middle and hind clearly apart), only longer to suit the bigger body. */
+  var OLD_WING = {
+    fore: function (s) { s.moveTo(0.08, 0); s.bezierCurveTo(0.3, 0.2, 0.44, 0.62, 0.22, 0.88); s.bezierCurveTo(0.02, 0.94, -0.32, 0.68, -0.38, 0.3); s.bezierCurveTo(-0.38, 0.08, -0.18, 0, 0.08, 0); },
+    hind: function (s) { s.moveTo(0.02, 0); s.bezierCurveTo(0.0, 0.36, -0.14, 0.62, -0.42, 0.64); s.bezierCurveTo(-0.68, 0.62, -0.68, 0.2, -0.44, 0.02); s.bezierCurveTo(-0.3, -0.03, -0.12, -0.03, 0.02, 0); }
   };
-  /* pale, natural colours (the user's request of 2026-12-09):
-     male: light cream with fine black veins and a thin dark edge; female: white-grey, a grey-black wing tip and a few soft black dots */
-  var PAL = {
-    male: { c: ['#fff8de', '#fbefc8', '#f2dfa6'], edge: '#2b2520', vein: '#2b2520', inset: 0.95, veinW: 1.5, tip: 0, spots: [] },
-    female: { c: ['#fcfcfa', '#f1f2ef', '#e0e2de'], edge: '#55565a', vein: '#a9aaa6', inset: 0.97, veinW: 0.9, tip: 1,
-      spots: [['fore', 175, 150, 11], ['fore', 205, 196, 9], ['hind', 92, 252, 8]] }
-  };
-  function paintWings(look) {
-    var P = PAL[look] || PAL.male;
-    var c = document.createElement('canvas'); c.width = HALF; c.height = AH; var g = c.getContext('2d'), R = U.rng(1066), r0 = SHAPE.root;
-    function path(pts, k) { g.beginPath(); pts.forEach(function (p, i) { var x = r0[0] + (p[0] - r0[0]) * k, y = r0[1] + (p[1] - r0[1]) * k; if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath(); }
-    function veins(cell, list, w) {
-      g.strokeStyle = P.vein; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = w * 0.8;
-      g.beginPath(); cell.forEach(function (p, i) { if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.stroke();
-      list.forEach(function (v) {                                     // a gently bowed line from the cell to the margin
-        var dx = v[2] - v[0], dy = v[3] - v[1], mx = (v[0] + v[2]) / 2 - dy * 0.06, my = (v[1] + v[3]) / 2 + dx * 0.06;
-        g.lineWidth = w; g.beginPath(); g.moveTo(v[0], v[1]); g.quadraticCurveTo(mx, my, v[2], v[3]); g.stroke();
-      });
-    }
-    function wing(kind) {
-      var pts = SHAPE[kind];
-      path(pts, 1); g.fillStyle = P.edge; g.fill();                                       // the thin dark edge
-      g.save(); path(pts, 1); g.clip();                                                   // everything below stays inside the wing outline
-      var gr = g.createRadialGradient(r0[0], r0[1], 10, r0[0], r0[1], 300); gr.addColorStop(0, P.c[0]); gr.addColorStop(0.55, P.c[1]); gr.addColorStop(1, P.c[2]);
-      path(pts, P.inset); g.fillStyle = gr; g.fill();
-      if (P.tip && kind === 'fore') {                                                     // a soft grey-black wing tip
-        var tg = g.createRadialGradient(285, 30, 10, 285, 30, 95); tg.addColorStop(0, P.edge); tg.addColorStop(0.65, P.edge); tg.addColorStop(1, 'rgba(85,86,90,0)');
-        g.fillStyle = tg; g.fillRect(170, 0, 130, 140);
-      }
-      veins(SHAPE[kind + 'Cell'], SHAPE[kind + 'Veins'], (kind === 'hind' ? 2.4 : 2) * P.veinW);
-      P.spots.forEach(function (s) {                                                     // soft black dots
-        if (s[0] !== kind) return; var sg = g.createRadialGradient(s[1], s[2], 1, s[1], s[2], s[3]);
-        sg.addColorStop(0, 'rgba(40,40,42,0.95)'); sg.addColorStop(0.7, 'rgba(40,40,42,0.8)'); sg.addColorStop(1, 'rgba(40,40,42,0)');
-        g.fillStyle = sg; g.beginPath(); g.arc(s[1], s[2], s[3], 0, 6.283); g.fill();
-      });
-      g.restore();
-      g.strokeStyle = P.edge; g.lineWidth = 1.6; path(pts, 1); g.stroke();               // a clean edge
-    }
-    wing('hind'); wing('fore');
-    g.globalCompositeOperation = 'source-atop';                                           // fine scales
-    for (var i = 0; i < 2200; i++) { g.fillStyle = R() < 0.5 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.04)'; g.fillRect(R() * HALF, R() * AH, 1.5, 1.5); }
-    var a = document.createElement('canvas'); a.width = AW; a.height = AH; var ag = a.getContext('2d');
-    ag.drawImage(c, 0, 0); ag.save(); ag.translate(AW, 0); ag.scale(-1, 1); ag.drawImage(c, 0, 0); ag.restore();
-    return a;
-  }
-  function wingTex(look) {
-    if (wingCache[look]) return wingCache[look];
-    var tex = new T.CanvasTexture(paintWings(look));
-    tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; tex.userData = { shared: true };
-    return (wingCache[look] = tex);
-  }
-  var wingGeo = {};
-  function wingGeometry(side) {                                       // a flat quad: x along the body (nose +x), y out from the body; uv picks one half of the picture
-    var k = side > 0 ? 'r' : 'l'; if (wingGeo[k]) return wingGeo[k];
-    var x0 = ROOT_ROW * PX, x1 = (ROOT_ROW - AH) * PX, y1 = HALF * PX, u0 = side > 0 ? 0 : 0.5, u1 = u0 + 0.5;
-    var geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.BufferAttribute(new Float32Array([x0, 0, 0, x0, y1, 0, x1, 0, 0, x1, y1, 0]), 3));
-    geo.setAttribute('uv', new T.BufferAttribute(new Float32Array([u0, 1, u1, 1, u0, 0, u1, 0]), 2));
-    geo.setIndex([0, 2, 1, 1, 2, 3]); geo.computeVertexNormals(); geo.userData = { shared: true };
-    return (wingGeo[k] = geo);
+  var OLD_LOOK = { male: { a: '#ffc247', b: '#ff7d1a', edge: '#2a1810', dot: '#fff6d8', body: 0x4a3526 }, female: { a: '#cfeeff', b: '#4f9fea', edge: '#1c2d5c', dot: '#ffffff', body: 0x3a3848 },
+    young: { a: '#d4f5c8', b: '#2f9a5a', edge: '#173a22', dot: '#ffffff', body: 0x34402e } };
+  var oldWingCache = {};
+  function oldWingParts(kind, sex) {                                 // geometry (uv normalised to 0..1) + a painted texture, made once
+    var key = kind + sex; if (oldWingCache[key]) return oldWingCache[key];
+    var shape = new T.Shape(); OLD_WING[kind](shape);
+    var pts = shape.getPoints(24), box = { x: 1e9, y: 1e9, X: -1e9, Y: -1e9 };
+    pts.forEach(function (p) { box.x = Math.min(box.x, p.x); box.y = Math.min(box.y, p.y); box.X = Math.max(box.X, p.x); box.Y = Math.max(box.Y, p.y); });
+    var bw = box.X - box.x, bh = box.Y - box.y, geo = new T.ShapeGeometry(shape, 24), pos = geo.attributes.position, uv = geo.attributes.uv;
+    for (var i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - box.x) / bw, (pos.getY(i) - box.y) / bh);
+    geo.userData = { shared: true };
+    var W = 192, c = document.createElement('canvas'); c.width = c.height = W; var g = c.getContext('2d'), L = OLD_LOOK[sex] || OLD_LOOK.male;
+    function px(p) { return [(p.x - box.x) / bw * W, (1 - (p.y - box.y) / bh) * W]; }
+    var b = px({ x: 0, y: 0 }), R = U.rng(U.hash(key));
+    g.beginPath(); pts.forEach(function (p, j) { var q = px(p); if (j) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.save(); g.clip();
+    var gr = g.createRadialGradient(b[0], b[1], 4, b[0], b[1], W * 1.05); gr.addColorStop(0, L.a); gr.addColorStop(1, L.b); g.fillStyle = gr; g.fillRect(0, 0, W, W);
+    g.strokeStyle = L.edge; g.globalAlpha = 0.6; g.lineWidth = 3;
+    for (var k = 0; k < 8; k++) { var an = -0.15 - k * 0.24 + (kind === 'hind' ? 0.3 : 0); g.beginPath(); g.moveTo(b[0], b[1]); g.lineTo(b[0] + Math.cos(an - 1.1) * W * 1.2, b[1] + Math.sin(an - 1.1) * W * 1.2); g.stroke(); }
+    g.globalAlpha = 1; g.lineWidth = 22; g.beginPath(); pts.forEach(function (p, j) { var q = px(p); if (j) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.stroke();
+    g.fillStyle = L.dot; pts.forEach(function (p, j) { if (j % 3 || p.y < 0.2 * bh) return; var q = px(p); g.beginPath(); g.arc(q[0] + (b[0] - q[0]) * 0.1, q[1] + (b[1] - q[1]) * 0.1, 2.6 + R() * 1.6, 0, 6.283); g.fill(); });
+    g.restore();
+    var tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; tex.userData = { shared: true };
+    return (oldWingCache[key] = { geo: geo, tex: tex, mat: new T.MeshStandardMaterial({ map: tex, side: T.DoubleSide, roughness: 0.6 }) });
   }
 
-  /* o.look: the wing colours ('male' or 'female', default = sex); o.scale: size of the whole butterfly */
+  var glbCache = {};
+  function glbGeo(name) {                                            // one part of the model, turned into our axes (made once, shared)
+    if (glbCache[name]) return glbCache[name];
+    var d = GLB.parts[name], p = [], n = [], i;
+    for (i = 0; i < d.p.length; i += 3) {
+      p.push((d.p[i + 1] - GLB_Y0) * GLB_K, -d.p[i + 2] * GLB_K, -d.p[i] * GLB_K);             // (x, y, z) model -> (y, -z, -x) here: a proper turn, not a mirror
+      n.push(d.n[i + 1], -d.n[i + 2], -d.n[i]);
+    }
+    var geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(p, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(n, 3));
+    geo.setAttribute('uv', new T.Float32BufferAttribute(d.uv, 2)); geo.setIndex(d.i); geo.computeBoundingSphere();
+    return (glbCache[name] = geo);
+  }
+  function glbMat(look) {                                            // the wing picture (blue, orange or green) on a shared material
+    var key = 'mat' + look; if (glbCache[key]) return glbCache[key];
+    var im = glbImg[GLB_PIC[look] ? look : 'male'], tex = new T.Texture(im);
+    if (im.complete) tex.needsUpdate = true; else Mo.butterflyReady(function () { tex.needsUpdate = true; Lab.loop.wake(); });
+    tex.colorSpace = T.SRGBColorSpace; tex.flipY = false; tex.anisotropy = 4; tex.userData = { shared: true };       // glTF pictures are not flipped
+    var mat = new T.MeshStandardMaterial({ map: tex, side: T.DoubleSide, roughness: 0.6 }); mat.userData = { shared: true };
+    return (glbCache[key] = mat);
+  }
+  function glbButterfly(sex, o) {
+    var look = o.look || sex, g = new T.Group(); g.name = 'butterfly-' + sex; g.userData.pick = null; if (o.scale) g.scale.setScalar(o.scale);
+    var mat = glbMat(look), body = new T.Mesh(glbGeo('body'), mat); body.castShadow = true; g.add(body);
+    function wing(name) { var w = new T.Group(), m = new T.Mesh(glbGeo(name), mat); m.castShadow = true; w.add(m); g.add(w); return w; }
+    var wingR = wing('wing2'), wingL = wing('wing1');                // wing2 (model −x) is on our +z side
+    g.traverse(function (c) { c.userData.noPick = true; });
+    var api = {
+      group: g, sex: sex, mode: 'perch', hold: 0.15, phase: Math.random() * 6.28, size: 1, tail: (1.8 - GLB_Y0) * GLB_K,
+      setWingSize: function (k) { api.size = k; wingR.scale.setScalar(k); wingL.scale.setScalar(k); },
+      angle: function (time) {
+        var t = time + api.phase;
+        return api.mode === 'fly' ? 0.72 + 0.56 * Math.sin(t * 17) : api.mode === 'perch' ? 0.95 + 0.32 * Math.sin(t * 1.5) + 0.06 * Math.sin(t * 3.7)
+          : api.mode === 'rest' ? 1.5 + 0.04 * Math.sin(t * 2.2) : api.mode === 'tremble' ? 0.14 + 0.1 * Math.sin(t * 36) : api.hold;
+      },
+      update: function (time) { var a = api.angle(time); wingR.rotation.x = -a; wingL.rotation.x = a; }
+    };
+    api.update(0);
+    return api;
+  }
+
+  /* o.look: the wing colours ('male', 'female' or 'young', default = sex); o.scale: size of the whole butterfly */
   Mo.butterfly = function (sex, o) {
     o = o || {};
+    if (GLB) return glbButterfly(sex, o);                            // the drawn butterfly below is kept only in case the model file is missing
     var look = o.look || sex, g = new T.Group(); g.name = 'butterfly-' + sex; g.userData.pick = null; if (o.scale) g.scale.setScalar(o.scale);
-    var L = LOOK[look] || LOOK.male, dark = M.std(0x1e1814, { roughness: 0.6 }), fur = M.std(L.body, { roughness: 0.85 });
-    var fem = sex === 'female', abLen = fem ? 0.25 : 0.23, abR = fem ? 0.045 : 0.038;
-    var thorax = new T.Mesh(P.ellipsoid(0.1, 0.055, 0.055, 14), fur); thorax.position.set(0.08, 0.02, 0); g.add(thorax);
-    var abd = new T.Mesh(P.ellipsoid(abLen, abR, abR, 14), fur); abd.position.set(-0.19, 0.0, 0); g.add(abd);
-    g.add(ball(0.048, fur, 0.2, 0.03, 0));                                                   // the head
+    var L = OLD_LOOK[look] || OLD_LOOK.male, dark = M.std(0x1e1814, { roughness: 0.6 }), fur = M.std(L.body, { roughness: 0.9 });
+    var fem = sex === 'female', abLen = fem ? 0.4 : 0.36, abR = fem ? 0.085 : 0.07;
+    var thorax = new T.Mesh(P.ellipsoid(0.17, 0.1, 0.1, 14), fur); thorax.position.set(0.07, 0.03, 0); g.add(thorax);
+    var abd = new T.Mesh(P.ellipsoid(abLen, abR, abR, 14), fur); abd.position.set(-0.32, 0.0, 0); g.add(abd);
+    g.add(ball(0.085, fur, 0.29, 0.04, 0));                                                   // the head
     [-1, 1].forEach(function (s) {
-      g.add(ball(0.022, M.std(0x15181f, { roughness: 0.25 }), 0.23, 0.05, s * 0.03));        // eyes
-      var base = V(0.22, 0.07, s * 0.018), tip = V(0.47, 0.29, s * 0.14);                     // antennae with a small club
-      g.add(rod(base, tip, 0.006, dark)); g.add(ball(0.018, dark, tip.x, tip.y, tip.z));
-      /* three legs on each side, clearly apart: the front pair reaches forward, the middle pair out to the side, the hind pair back.
+      g.add(ball(0.032, M.std(0x0f1420, { roughness: 0.25 }), 0.34, 0.07, s * 0.055));       // eyes
+      var base = V(0.33, 0.1, s * 0.03), tip = V(0.62, 0.36, s * 0.2);                       // antennae with a small club
+      g.add(rod(base, tip, 0.008, dark)); g.add(ball(0.026, dark, tip.x, tip.y, tip.z));
+      /* the splayed legs of the realistic version: the front pair reaches forward, the middle pair out to the side, the hind pair back.
          Each goes out and a little up to the knee, then down to the foot (y = -FEET) */
-      [[0.14, 0.13, 0.1], [0.08, 0.0, 0.16], [0.02, -0.14, 0.12]].forEach(function (p, i) {
-        var x = p[0], a = V(x, -0.035, s * 0.022), k = V(x + p[1] * 0.55, -0.005, s * (p[2] * 0.75)), f = V(x + p[1], -FEET, s * p[2]);
-        g.add(rod(a, k, 0.0065, dark)); g.add(rod(k, f, 0.0055, dark));
+      [[0.17, 0.22, 0.17], [0.08, 0.0, 0.27], [-0.01, -0.24, 0.2]].forEach(function (p) {
+        var x = p[0], a = V(x, -0.06, s * 0.04), k = V(x + p[1] * 0.55, -0.02, s * (p[2] * 0.75)), f = V(x + p[1], -FEET, s * p[2]);
+        g.add(rod(a, k, 0.009, dark)); g.add(rod(k, f, 0.008, dark));
       });
     });
-    var wingMat = new T.MeshStandardMaterial({ map: wingTex(look), emissive: 0xffffff, emissiveMap: wingTex(look), emissiveIntensity: 0.22, side: T.DoubleSide, roughness: 0.6, alphaTest: 0.45, transparent: false });   // a little glow: thin wings let light through
     function wing(side) {
-      var w = new T.Group(); w.position.set(0.09, 0.05, side * 0.03); if (side < 0) w.scale.z = -1;
-      var m = new T.Mesh(wingGeometry(side), wingMat); m.rotation.x = Math.PI / 2; m.castShadow = true; w.add(m);
+      var w = new T.Group(); w.position.set(0.09, 0.09, side * 0.05); if (side < 0) w.scale.z = -1;
+      ['fore', 'hind'].forEach(function (kind, i) {
+        var p = oldWingParts(kind, look), m = new T.Mesh(p.geo, p.mat);
+        m.rotation.x = Math.PI / 2; m.position.x = i ? -0.12 : 0.02; m.position.y = i ? -0.006 : 0; m.castShadow = true; w.add(m);
+      });
       g.add(w); return w;
     }
     var wingR = wing(1), wingL = wing(-1);
     g.traverse(function (o) { o.userData.noPick = true; });
     var api = {
-      group: g, sex: sex, mode: 'perch', hold: 0.15, phase: Math.random() * 6.28, size: 1, tail: -0.19 - abLen,
+      group: g, sex: sex, mode: 'perch', hold: 0.15, phase: Math.random() * 6.28, size: 1, tail: -0.32 - abLen,
       setWingSize: function (k) { api.size = k; wingR.scale.set(k, k, k); wingL.scale.set(k, k, -k); },
       /* the wing angle up from flat (0 = spread flat, about 1.55 = closed above the back). Flying: a soft, even beat; resting: slow opening and closing */
       angle: function (time) {

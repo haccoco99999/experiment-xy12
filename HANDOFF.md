@@ -43,6 +43,114 @@ A good answer lists all five rules (including the 90% usage rule and Vietnamese 
 
 ## Log (newest first)
 
+### 2026-12-12 (khuya, sau gà/chuột/ong), Claude: TN7 cây trong chậu là bụi hoa hồng 3D của người dùng
+
+- Người dùng thêm D:\rose_bush_-_detailed.glb ("Rose Bush - Detailed", ramakarl, CC BY 4.0), muốn thay vào cây của thí nghiệm bướm, giữ logic sâu ăn lá, bướm đậu, kiến thức.
+- Chép vào assets/thi-nghiem-7/rose_bush.glb (12 MB). tools/make-glb-data.mjs rose ghi js/models/rose-data.js (khoảng 880 KB): bỏ lưới gai, nén vị trí và uv 16 bit (pack), gộp đỉnh gần nhau (cluster), và cắt sẵn một bông hồng nở (data.bloom, hàm findBloom: gom cánh hoa thành từng bông, lấy bông nhiều cánh nhất, dịch tâm về chỗ cánh dày nhất rồi giữ cánh gần tâm để bỏ nụ bên cạnh). glb.js đọc được dữ liệu nén. Ảnh gốc hong-*.png chuyển sang ../_sao-luu-tep-nhap/anh-goc-glb.
+- js/models/hostplant.js (bản cũ ở ../_sao-luu-tep-nhap/hostplant-truoc-hoa-hong-2026-12-12.js): bụi hồng đứng sau, ép dẹt trước sau (BUSH). Ba chỗ học sinh dùng giữ nguyên tọa độ: cành đậu bên phải (không gai), lá lớn leafA (nay mang ảnh lá hồng thật, vết cắn và trứng như cũ), bông hút mật FC (nay là bông hồng cắt từ mô hình, ngửa lên, nghiêng nhẹ về phía người xem; miệng hoa ngang FC nên bướm đậu đúng trên cánh hoa). Thân chính mảnh hơn, có 6 gai nhỏ. Mo.roseReady(fn). Không có mô hình thì cây vẽ cũ vẫn dùng được.
+- tests/shots.js: thêm S7.nectar (bướm mới đang hút mật trên bông hồng).
+- Trợ giúp exp7.vi.js ghi nguồn mô hình. HUONG-DAN.txt (TN7 và đoạn assets), SPEC-NOTES.md (hàng TN7 trong bảng mô hình 2026-12-12, kèm ghi chú: hồng không phải cây chủ thường gặp của sâu bướm) đã cập nhật.
+- Kiểm tra: 133/133 test đạt. Ảnh chụp start, pair, mating, laying, laid, eating, fed, pupa, nectar, adult, finale không lỗi console; resetCheck TN7 RESET OK.
+- Chưa làm/câu hỏi: chưa commit. Có giữ các tệp .glb (tổng gần 30 MB) trong git không? Ảnh pupa có hai nhãn "NHỘNG" chồng nhau lúc chuyển ngày (có vẻ có từ trước, chưa xem). Trợ giúp TN7 câu 4 vẫn nói "bấm MẶT CẮT 3D" dù mặt cắt đã bỏ từ 9/12 (chưa sửa).
+
+### 2026-12-12 (khuya, sau cùng), Claude: TN3 gà con, TN4 chuột bạch, TN5 ong dùng mô hình 3D của người dùng
+
+- Người dùng tải D:\house_mouse.glb, D:\chicken_rig.glb, D:\bee.glb và muốn thay vào đúng con vật trong thí nghiệm. Người dùng chọn: làm gà con từ mẫu gà mái; chuột đổi sang lông trắng.
+- Đã chép vào assets/thi-nghiem-3/chicken_rig.glb, assets/thi-nghiem-4/house_mouse.glb, assets/thi-nghiem-5/bee.glb (16 MB). Công cụ chung tools/make-glb-data.mjs <mouse|chicken|bee> ghi js/models/mouse-data.js (khoảng 1,6 MB, bỏ lưới ria dài 118 nghìn tam giác), chicken-data.js (khoảng 165 KB, không lấy động tác), bee-data.js (khoảng 3 MB, chỉ giữ động tác _bee_hover). tools/anh-glb.html?job=... làm ảnh webp: ong giữ màu; chuột lông trắng, tai, chân, mũi, đuôi hồng; gà: lông vàng mịn, chân và mỏ cam, mào và tích trong suốt (tìm bằng cách loang màu từ điểm trong từng mảnh ảnh, có khung giới hạn). PNG gốc ở ../_sao-luu-tep-nhap/anh-goc-glb/.
+- js/three/glb.js (mới): Lab.glb.ready, build (trả về top, meshes, mats, bones, byName theo tên nút gốc, mixer, clip), lowest. index.html nạp glb.js sau prim.js và ba tệp dữ liệu trước chick.js, rat.js.
+- TN5 exp5-pollen.js: con ong trong cảnh là mô hình 3D, đầu ong là gốc nhóm (như ảnh cũ), xoay nhìn sang phải hơi hướng ra người xem, K 0,052. Cánh đập theo _bee_hover, nhanh hơn khi rung. 14 hạt phấn gắn vào xương chân sau, chân giữa, chân trước và dưới bụng.
+- TN4 js/models/rat.js (bản trước: ../_sao-luu-tep-nhap/rat-truoc-glb-2026-12-12.js): chuột mô hình, K 0,8, mũi ở z = 1. Không có xương nên dùng shader đỉnh: cúi đầu (pose.head), mũi động và nhai, chân bước, đuôi đung đưa. Cơ quan bên trong dời lại cho vừa thân. bodyBox là hộp cố định không tính đuôi. Mo.ratReady, exp4.js chụp lại ảnh thẻ.
+- TN3 js/models/chick.js (bản trước: ../_sao-luu-tep-nhap/chick-truoc-glb-2026-12-12.js): gà từ mẫu gà mái, S 2,6. Hình gà con: phóng Neck1 và Head 1,35, rút ngắn cổ (vị trí Neck1, Neck2 0,3, Head 0,55), đuôi 0,2, thân 1,08. Mọi tư thế cũ chạy bằng xoay xương quanh trục của con gà. Thu chân bằng thu nhỏ xương hông. Màu nhạt và chết qua mat.color. Chất liệu cắt alpha 0,5 (bỏ viền tối). Mo.chickReady, exp3.js chụp lại ảnh thẻ.
+- Trợ giúp TN3 (APP.helpCredit), TN4, TN5 ghi tên mô hình, tác giả, giấy phép. HUONG-DAN (TN3, TN4, TN5, đoạn tài nguyên) và SPEC-NOTES đã sửa.
+- tests/shots.js: thêm resetTwice và resetCheck cho S3, S4, S5; S3 chickPose (?pose=walk:1,...&yaw=). 
+- Kiểm tra: chụp TN5 buzz, loaded, beeStigma; TN4 placed, ratClose (cả xray), food, airGo, waste, wfwGo; TN3 setup, closeB, hot, cold, dead, healthy và từng tư thế gà; không lỗi. resetCheck TN3, TN4, TN5 đều RESET OK (TN5 lần đầu giữ 3 texture dùng chung của ong, lần hai như lần một). 133/133 test. Chưa thử trong trình duyệt thật.
+- Còn mở: giấy phép gà là CC BY-NC (chỉ phi thương mại), cần người dùng biết. Gà không chớp mắt, không há mỏ (mẫu không có xương mí và hàm). Cổ gà còn một gờ nhỏ của lông cổ gà mái. Có giữ các tệp .glb (3 đến 16 MB) trong git không. Tệp bee-data.js 3 MB làm trang mở chậm hơn một chút.
+
+### 2026-12-12 (khuya), Claude: TN8 heo dễ thương hơn cho học sinh
+
+- Người dùng muốn hình các con heo dễ thương và phù hợp với học sinh hơn.
+- tools/anh-heo-glb.html: làm mờ nhẹ ảnh màu gốc (blur 1,6 px, bớt lông thật), tô màu tươi: heo con hồng phấn [255,178,196], heo nái hồng kẹo [255,150,182], heo đực caramel [246,168,92]; vùng hai nhãn cầu (góc trên phải ảnh, x > 0,835, y < 0,245) tô nâu sẫm như mắt thú bông. Ảnh png gốc vẫn ở ../_sao-luu-tep-nhap/anh-goc-heo/ (chép tạm vào assets khi chạy công cụ).
+- js/models/pig.js: hằng CUTE (mắt 1,5, tai 1,15, mõm 0,86, chân 0,82 qua xương arm_upper và leg_upper); đầu 1,14 lúc sơ sinh, 0,94 khi trưởng thành. Chất liệu MeshPhysicalMaterial có sheen, roughness 0,66, normalScale 0,22. Chấm sáng trắng trong mắt gắn vào xương đầu (hàm sparkles: nhãn cầu chỉ chịu xương mắt khoảng một nửa trọng số, nên vị trí tính theo mắt đã phóng to thật).
+- Kiểm tra: chụp heo đực, heo cái nhiều góc, start, place, identify, kitten, growth, finale không lỗi; S8 resetCheck OK; 133/133 test. Chưa thử trong trình duyệt thật.
+
+### 2026-12-12 (tối, sau cùng), Claude: TN8 heo đực, heo cái, heo con dùng mô hình piglet.glb, đổi màu
+
+- Người dùng tải D:\piglet.glb ("Piglet" của grs, Sketchfab, CC-BY-4.0; 17.552 tam giác, 54 xương, một động tác PigletWalk 1,67 s, đi tại chỗ) và muốn heo đực, heo cái, heo con dựa trên mẫu, đổi màu phân biệt.
+- Đã chép vào assets/thi-nghiem-8/piglet.glb (3,6 MB). tools/make-pig-glb.mjs ghi js/models/pig-data.js (khoảng 1,2 MB): cây nút glTF, lưới có skin (mảng typed base64), ma trận bind ngược, các track xoay và dời của động tác đi (bỏ track scale). tools/anh-heo-glb.html làm heo-con.webp (màu gốc), heo-nai.webp (hồng đậm), heo-duc.webp (nâu đỏ) và heo-normal.webp. Hai ảnh png trung gian đã chuyển sang ../_sao-luu-tep-nhap/anh-goc-heo/. index.html nạp pig-data.js trước pig.js.
+- js/models/pig.js (bản trước: ../_sao-luu-tep-nhap/pig-truoc-glb-2026-12-12.js): glbPig dựng lại cây nút với T.Bone và T.SkinnedMesh, bind với ma trận đơn vị (ma trận bind ngược của tệp đã dẫn thẳng từ xương đến đỉnh). Xoay -90° quanh y, tỉ lệ 0,32. Tư thế đứng là trung bình 40 khung của động tác đi (tư thế gốc của tệp và từng khung đều có chân nhấc), hạ xuống cho móng thấp nhất chạm y = 0. 'lie' thu nhỏ xương arm_upper và leg_upper còn 0,3. setAge đổi tỉ lệ toàn thân (như cũ) và đầu (1 lúc sơ sinh, 0,78 khi trưởng thành). API mới walk(on, speed); update lắc đầu, đuôi, tai khi đứng. glow, highlight giữ tên cũ. Hàm vẽ heo cũ còn, chỉ dùng khi thiếu tệp dữ liệu. Mo.pigReady(fn) báo khi ảnh da tải xong, exp8.js chụp lại ảnh thẻ lúc đó.
+- exp8-born.js: heo con bước khi đi lại (từ giai đoạn lớn dần). exp8-cells.js: heo bước khi vào bàn. js/three/prim.js disposeTree: thêm skeleton.dispose() cho lưới có xương (texture xương bị sót khi làm lại).
+- Kiểm tra: chụp start, place, pigClose (đực, cái, nhìn nghiêng), identify, cells, fert, kitten, growth, adultCat, finale đều chạy đến cuối, không lỗi. Kịch bản mới S8 resetCheck chạy thí nghiệm hai lần liền: lần 1 còn thêm 3 texture dùng chung giữ lại có chủ ý (ảnh tinh trùng, ảnh trứng, da heo con), lần 2 giống hệt lần 1, nên không rò rỉ. TN7 resetCheck OK. 133/133 test. Chưa thử trong trình duyệt thật.
+- Còn mở: mô hình không có vú heo nái và mắt luôn mở (ghi trong SPEC-NOTES); có giữ piglet.glb và butterfly.glb trong git không.
+
+### 2026-12-12 (tối, cuối), Claude: TN7 bỏ thẻ LÁ CÂY, sâu tự ăn lá nó đậu; bướm mới nở cánh xanh lá
+
+- Người dùng: "bỏ thao tác bỏ lá cây cho sâu ăn, sâu ăn trực tiếp lá mà sâu đậu", bướm nở ra dùng mô hình butterfly.glb nhưng màu khác.
+- Khay còn 4 thẻ (exp7.js: CARDS, ảnh thẻ, vùng thả của sâu, gợi ý nhấp nháy). exp7-egg.js: sâu nở bò lên mặt lá xong, chờ 2,4 s rồi gọi X.feed() (exp7-larva.js). Sâu bò ra mép gần của lá lớn leafA (điểm mép tìm bằng tia chiếu xuống mặt lá) và ăn từ v 0,12 đến 0,52, tránh cụm trứng ở v 0,62. hostplant.js: leafA có bites với hai tùy chọn mới biteV và biteScale (0,7). Lá rời 1,3 cũ không còn. Logic không đổi, code tự gọi applyFeed. Bản trước: ../_sao-luu-tep-nhap/exp7-larva-truoc-bo-the-la-2026-12-12.js và exp7-truoc-bo-the-la-2026-12-12.js.
+- Bướm mới nở: look 'young', ảnh cánh xanh lá buom-la.webp (tools/anh-buom-glb.html thêm recolor(148, 0.44, 0.7)); butterfly-data.js có thêm green (khoảng 700 KB). Mo.butterflyReady chờ đủ ba ảnh.
+- SPEC-NOTES (mục 2026-12-12), HUONG-DAN (bước 1, 8, 12, đoạn tài nguyên), trợ giúp exp7.vi.js đã sửa. tests/shots.js: thêm cảnh eating, sửa larva, fed, quick.
+- Kiểm tra: chụp start, larva, eating, fed, pupa, emerging, adult không lỗi, lá bị cắn khuyết đúng mép gần, bướm mới nở xanh lá; resetCheck OK; 133/133 test. Chưa thử trong trình duyệt thật.
+- Còn mở: chip "ĐÃ CHO SÂU ĂN ✓" vẫn giữ chữ của md dù học sinh không còn cho ăn; hỏi người dùng nếu muốn đổi.
+
+### 2026-12-12 (tối, sau), Claude: bướm trưởng thành TN7 dùng mô hình butterfly.glb của người dùng
+
+- Người dùng tải D:\butterfly.glb ("Butterfly" của Tyler Lazzareschi, Sketchfab, CC-BY-4.0; Morpho xanh, 2.424 tam giác, 2 cánh rời + thân có chân, không có xương hay hoạt ảnh) và chọn: dùng cho cả hai con, bướm đực đổi cam.
+- Đã chép vào assets/thi-nghiem-7/butterfly.glb (3,2 MB). tools/make-butterfly-glb.mjs đọc GLB (các ma trận nút gộp lại chỉ là tỉ lệ 0,01), ghi js/models/butterfly-data.js (Lab.assets.butterflyGlb: parts wing1, wing2, body và hai ảnh cánh webp 1024 px), khoảng 560 KB. tools/anh-buom-glb.html làm buom-xanh.webp và buom-cam.webp (điểm ảnh xanh, tím đổi sang cam, giữ độ sáng nên còn gân). index.html nạp butterfly-data.js trước butterfly.js.
+- js/models/butterfly.js (bản trước: ../_sao-luu-tep-nhap/butterfly-truoc-glb-2026-12-12.js): glbButterfly xoay trục mô hình (x, y, z) thành (y − 2,45, −z, −x) nhân 0,42: mũi +x, lưng +y, cánh theo ±z, bản lề cánh ở gốc. FEET = 0,51 × 0,42 (chân dài nhất), tail = (1,8 − 2,45) × 0,42. API giữ nguyên (mode, hold, angle, update, setWingSize, look, scale). Ảnh cánh nạp ngay khi tệp chạy; Mo.butterflyReady(fn) báo khi xong, exp7.js chụp lại hai ảnh thẻ trong khay lúc đó (trước đó thẻ ra màu đen). Hàm bướm vẽ tay cũ vẫn còn, chỉ dùng khi thiếu tệp dữ liệu.
+- Ghi công: thêm một dòng cuối APP.help của exp7.vi.js; HUONG-DAN có đoạn về mô hình và cách làm lại tệp dữ liệu.
+- Kiểm tra: chụp start, pair, mating, mated, fertDone, laying (mới), laid, eggs, fed, cut, emerging, adult, finale đều chạy đến cuối, không lỗi; resetCheck OK; 133/133 test. Chưa thử kéo tay trong trình duyệt thật.
+
+### 2026-12-12 (tối), Claude: ảnh chậu cây hoa thật cho TN7 (billboard + lá, cành 3D), ĐÃ HOÀN TÁC
+
+- Người dùng xem và thấy xấu, yêu cầu để chậu cây như cũ. Đã chép lại hostplant.js từ bản sao lưu, bỏ thay đổi turntable.js, bỏ ảnh chậu cây khỏi công cụ ảnh và khỏi tn7-tn8-photos.js, bỏ kịch bản chụp "turned", sửa lại HUONG-DAN. Giữ kịch bản "resetCheck". Ảnh gốc chậu cây vẫn ở ../_sao-luu-tep-nhap/anh-goc-thu-tinh/chau-cay-hoa.png. Ghi chép bên dưới chỉ để tham khảo.
+
+- Người dùng gửi ảnh chậu cây hoa tách nền và yêu cầu: ảnh billboard giữa bàn, bóng đổ mềm, giữ 2 đến 3 lá và 1 cành 3D, camera luôn nhìn từ phía trước.
+- Đổi tên các công cụ ảnh cho chung TN7 và TN8: tools/anh-tn7-tn8.html (thêm việc 'plant', A 70, giữ mảnh ≥ 0,2%), tools/make-tn7-tn8-photos.mjs, js/content/tn7-tn8-photos.js (Lab.assets.exp7.plant, 956 × 1400). Ảnh gốc PNG ở ../_sao-luu-tep-nhap/anh-goc-thu-tinh/.
+- js/models/hostplant.js (bản cũ: ../_sao-luu-tep-nhap/hostplant-truoc-anh-chau-2026-12-12.js): khi có ảnh thì bỏ chậu, đất, thân chính, cành và lá bên trái, lá ngọn, hoa và nụ 3D; thêm mặt phẳng ảnh cao 3,7 (miệng chậu ở y 1,57), MeshBasicMaterial alphaTest 0,08, xoay quanh y theo hướng nhìn của camera trong onBeforeRender (trừ góc xoay của chậu), P.blobShadow 0,95 × 0,42 dưới đáy. Giữ: leafA và cuống (cuống nay mọc từ miệng chậu), cành đậu, lá trên cành. flowerAt dời về chùm hoa nhỏ bên trái ảnh (-0,94; 2,64; 0,12). Mọi neo khác (branchAt, leafTop, egg) không đổi, nên các tệp exp7-*.js không phải sửa.
+- Camera của TN7 vốn không quay quanh (mọi góc chụp có yaw 0). Thứ xoay được là turntable: thêm userData.turnYawMax trong js/three/turntable.js; chậu cây đặt 30°. Ảnh được chọn (không noPick) để nhấn lên ảnh là xoay được.
+- Hạn chế đã biết: lá và cành 3D to hơn nhiều so với lá trong ảnh (lá to dài 2,5, lá ảnh khoảng 0,5), vì trứng, sâu, thước đo và các góc chụp đều theo kích thước cũ. Muốn khớp hơn phải dời và thu nhỏ mọi neo trong exp7-*.js.
+- Kiểm tra: chụp start, pair, mating, mated, fertDone, laid, eggs, larva, fed, pupa, cut, emerging, adult, finale, turned (dừng ở 0,524 rad) đều không lỗi; resetCheck: LÀM LẠI cho snapshot giống lúc mới mở. 133/133 test. Hai nhãn "NHỘNG" ở bước nhộng có từ trước (bản HEAD cũng vậy). Chưa thử kéo tay trong trình duyệt thật.
+- HUONG-DAN: đoạn mở đầu TN7, đoạn xoay mẫu vật, đoạn thư mục assets.
+
+### 2026-12-12 (chiều, muộn), Claude: ảnh thật cho màn thụ tinh của bướm (TN7) và heo (TN8)
+
+- Người dùng gửi 4 ảnh tách nền: tinh trùng bướm, trứng bướm, tinh trùng heo, trứng heo. Ảnh 3 và ảnh 4 là cùng một tệp (đều là tinh trùng heo), nên chưa có ảnh trứng heo. Trứng heo vẫn là mô hình 3D cũ (vỏ trong suốt, chất tế bào, nhân). Cần xin lại ảnh trứng heo.
+- Ảnh: tools/anh-thu-tinh.html (nay là tools/anh-tn7-tn8.html, Edge chạy ngầm) xóa đốm nhiễu và dấu ngôi sao (chỉ giữ hình liền khối lớn nhất), xoay tinh trùng cho đầu quay sang phải, cắt viền. tools/make-fert-photos.mjs (nay là tools/make-tn7-tn8-photos.mjs) lưu webp vào assets/thi-nghiem-7, assets/thi-nghiem-8 và nhúng vào js/content/fert-photos.js (nay là js/content/tn7-tn8-photos.js; Lab.assets.exp7.sperm/egg, Lab.assets.exp8.sperm; index.html nạp sau exp8.vi.js). Ảnh PNG gốc ở ../_sao-luu-tep-nhap/anh-goc-thu-tinh/.
+- TN7 (js/experiments/exp7-bfly.js, css/app.css .fert-*): khung nền tối cao 260px, trứng là ảnh, tinh trùng vẽ lên canvas theo từng dải dọc lệch hình sin (đuôi uốn, đầu đứng yên), đi theo đường cong Bézier đến lỗ noãn (MICRO = 50,3%, 7,4% của ảnh trứng), chúi đầu vào và mờ đi; chấm nhân xanh trôi đến nhân trứng (NUC), rồi .fert-glow phát sáng và trứng có drop-shadow. Logic và chữ giữ nguyên (L.applyFertilization, MD.labels.zygote, nút TIẾP TỤC).
+- TN8 (js/models/cells.js Mo.sperm): ảnh tinh trùng heo trên một dải PlaneGeometry 56 đoạn, đỉnh lệch hình sin để đuôi uốn; tâm đầu ở gốc tọa độ, mũi về +x. Còn hàm oldSperm nếu thiếu ảnh. Mo.egg có thêm api.nucleus. exp8-cells.js: faceTo chỉ xoay trong mặt phẳng ảnh (không thấy cạnh mỏng); fertilize: tinh trùng chui qua vỏ (depthTest tắt để thấy xuyên vỏ) rồi mờ, chấm nhân xanh đến nhân trứng, setZygote. Bản cells.js cũ: ../_sao-luu-tep-nhap/cells-truoc-anh-tinh-trung-2026-12-12.js.
+- tests/shots.js: thêm exp7 fertOpen/fertSwim/fertIn/fertNuc/fertDone, exp8 fertReady/fertGo/fertIn/fertNuc. Đã chụp và xem, không lỗi; exp8 zygote, embryo vẫn chạy. 133/133 test đạt. Chưa thử kéo tay trong trình duyệt thật.
+- HUONG-DAN: bước 4 của TN7, bước 5 của TN8, đoạn thư mục assets.
+- Lưu ý chụp ảnh: thư mục lưu ảnh của shoot5.sh phải là đường dẫn đầy đủ, đường dẫn rút gọn làm Edge không ghi được tệp.
+
+### 2026-12-12 (chiều, sau), Claude: lấy lại hình bướm và chuột cũ (bản sáng 9/12, commit e67a30c)
+
+- js/models/rat.js: chép nguyên bản của e67a30c (chuột tròn kiểu hamster). API giống hệt bản giống thật nên thí nghiệm 4 không phải sửa. Bản giống thật cất ở ../_sao-luu-tep-nhap/rat-giong-that-2026-12-12.js.
+- js/models/butterfly.js: Mo.butterfly lấy lại hình của e67a30c (thân tròn, bướm đực cánh cam, bướm cái cánh xanh dương, gân sẫm, chấm trắng) nhưng giữ API mới (o.look, o.scale, mode 'rest', api.tail, Mo.BUTTERFLY_FEET) và chân xòe của bản giống thật, kéo dài cho hợp thân to (FEET 0.13 thành 0.27). Phần vẽ cánh của bản giống thật đã bỏ khỏi file; bản đầy đủ ở ../_sao-luu-tep-nhap/butterfly-giong-that-2026-12-12.js. Trứng, sâu, nhộng giữ nguyên.
+- Đã chụp: exp7 pair, mating, laid, adult; exp4 placed, airGo, food. Không lỗi. Test 133/133. Chưa commit.
+
+### 2026-12-12 (chiều), Claude: TN 5 phần quả: chậu cây, ngày 3 đến 7 chậm hơn, quả xanh ở ngày 7
+
+- js/models/tomato-plant.js (bản cũ: ../_sao-luu-tep-nhap/tomato-plant-truoc-chau-2026-12-12.js): chậu đất nung có vành và lớp đất (texture canvas), rễ thu gọn trong chậu (không chạm bàn). Ba quả "khác" trước đây đỏ sẵn từ ngày 7, giờ bắt đầu xanh; ripenOthers(k) đổi xanh → vàng cam → đỏ (k = 0 ngày 14, 1 ngày 30), hai quả non gần ngọn vẫn xanh.
+- js/experiments/exp5-fruit.js: Ngày 0 → 3 héo và sẫm, bầu nhụy chỉ phình 15%; Ngày 3 → 7 chạy 4,2 giây (trước 2,4): cánh rụng trong nửa đầu, bầu nhụy phình mượt (smoothstep), nhãn BẦU NHỤY → QUẢ hiện khi đã qua 55% đoạn này, bầu nhụy chỉ sáng nhẹ (0,12) để vẫn xanh. Màn trắng chuyển cảnh chậm hơn (0,7 và 0,9 giây).
+- js/models/tomato.js: wilt(k) làm nhị teo (bao phấn, chỉ nhị, hạt phấn co về chân chóp 35%).
+- tests/shots.js: thêm cảnh d3, d5. HUONG-DAN.txt: sửa bước 8 và 9.
+- Đã chụp: d3, d5, d7, d14, d30 không lỗi. Test 133/133. Chưa commit.
+
+### 2026-12-12 (sau), Claude: TN 5 có ảnh hoa thật và ong thụ phấn thay que lấy phấn
+
+- Ảnh: assets/thi-nghiem-5/hoa-ca-chua-that.webp và ong.webp, nhúng vào js/content/exp5-photos.js (mới, thêm vào index.html sau exp5.vi.js) bằng tools/anh-tn5.html và tools/make-exp5-photos.mjs. Ảnh gốc PNG để ở ../_sao-luu-tep-nhap/anh-goc-tn5 (không đưa vào git vì nặng 9 MB).
+- js/experiments/exp5.js: thẻ ảnh hoa thật ở bảng bên phải (từ lúc đặt hoa đến lúc mở cắt dọc) và ở đầu bảng thông tin; thẻ khay `stick` giờ là "Ong" (ảnh ong), ẩn cho tới khi bấm THỰC HIỆN THỤ PHẤN, mờ sau khi thụ phấn; thả ong sai chỗ có lời nhắc riêng (APP.beeToAnther, APP.beeToStigma) và ong bay lượn ở đó.
+- js/experiments/exp5-pollen.js viết lại: con ong là sprite ảnh, neo ở đầu ong, bay theo đường cong, rung khi lấy phấn, hạt phấn bám chân và bụng, nhãn "ĐÃ MANG PHẤN", chạm đầu nhụy rồi bay đi. Logic giữ tên `stick` nên luật và test không đổi.
+- js/core/audio.js thêm âm "buzz". css/app.css thêm .photo-card, .real-photo, .photo-cap, .info-photo. tests/shots.js: thêm cảnh info, buzz, beeStigma, beeWrong; loaded chờ 7 giây (ong lâu hơn que).
+- SPEC-NOTES.md ghi việc thay que bằng ong (kèm ghi chú: hoa cà chua chủ yếu do ong nghệ rung thụ phấn, ảnh là ong mật). HUONG-DAN.txt sửa bước 1, 2, 5, 6 và thêm đoạn về assets/thi-nghiem-5.
+- Đã chụp kiểm tra: placed, info, pollen, buzz, loaded, beeStigma, beeWrong, fert, d7 không lỗi. Test 133/133 đạt. Chưa thử kéo thả bằng tay trên trình duyệt thật. Chưa commit.
+
+### 2026-12-12, Claude: hoa cà chua TN 5 vẽ lại theo ảnh thật và hình cắt dọc của người dùng
+
+- js/models/tomato.js, chỉ phần Mo.tomatoFlower (bản cũ: ../_sao-luu-tep-nhap/tomato-hoa-cu-2026-12-12.js). Cánh hoa dài hẹp nhọn có gân, năm bao phấn dính thành chóp có rãnh dọc (mỗi bao phấn là một shell nên cắt dọc được), chỉ nhị ngắn, vòi nhụy và đầu nhụy hai thùy nhô trên chóp, đài hẹp có lông, đế hoa, cuống có lông, lá kép răng cưa. Lát cắt bầu nhụy: mặt cắt vẽ bằng canvas (vách, hai ngăn, giá noãn) và 24 noãn nhỏ có cuống (cuống là con của noãn, dùng chung vật liệu nên mờ cùng noãn ở bước thụ tinh).
+- Giữ nguyên API và các mốc: Y0, stylePath (Y0+1.5 đến Y0+0.36), ovulePos, ovules, at, box (petal và flower rộng thêm thành 1.75). onStigma hạ từ Y0+1.56 xuống Y0+1.53, at.anther và at.antherTip hạ nhẹ theo chóp mới.
+- Đã chụp kiểm tra: placed, ready, male, d7, seeds đều không lỗi. Kịch bản tube hay bị quá thời gian chụp (cả trước khi sửa), các kịch bản sau nó vẫn chạy qua bước ống phấn.
+- Test: 133/133 đạt. Chưa mở bằng file:// trên trình duyệt thật. Chưa commit, chưa đẩy lên GitHub.
+
 ### 2026-12-09 (khuya, cuối), Claude: commit, đẩy lên GitHub và GitHub Pages
 
 - Rà đường dẫn: index.html, css và js không có đường dẫn ổ đĩa (D:/, C:/, file:///). Mọi tài nguyên dùng đường dẫn tương đối.

@@ -27,9 +27,9 @@
   /* a soft white fade: out, change the picture, in */
   async function fade(mid) {
     if (!veil) { veil = el('div', { class: 'veil' }); X.UI.el.hud.appendChild(veil); X.veil = veil; }
-    await Lab.tween.value(0.5, function (k) { veil.style.opacity = k; }).promise;
+    await Lab.tween.value(0.7, function (k) { veil.style.opacity = k; }).promise;
     mid();
-    await Lab.tween.value(0.7, function (k) { veil.style.opacity = 1 - k; }).promise;
+    await Lab.tween.value(0.9, function (k) { veil.style.opacity = 1 - k; }).promise;
   }
   X.leaveHooks.push(function () { clearTags(); pulse(false); });
 
@@ -41,13 +41,18 @@
     fl.setOvaryClear(0); fl.showOvules(false); fl.pollenOnStigma.visible = false; X.refresh();
     await Lab.tween.wait(1.2).promise;
     state.day = 0; X.refresh();
-    await Lab.tween.value(2.6, function (k) { fl.wilt(k); fl.swell(0.45 * k); }, { ease: Lab.tween.ease.linear }).promise;       // Ngày 0 → 3
+    await Lab.tween.value(2.6, function (k) { fl.wilt(k); fl.swell(0.15 * k); }, { ease: Lab.tween.ease.linear }).promise;       // Ngày 0 → 3: the petals droop and darken, the stamens shrivel
     day(3);
-    await Lab.tween.value(2.4, function (k) { fl.dropPetals(k); fl.swell(0.45 + 0.55 * k); }, { ease: Lab.tween.ease.linear }).promise;   // Ngày 3 → 7
+    /* Ngày 3 → 7, slower (user request 2026-12-12) so it can be followed: the petals fall to the table, then the ovary swells smoothly,
+       and the arrow BẦU NHỤY → QUẢ shows while it grows */
+    var arrowOn = false;
+    await Lab.tween.value(4.2, function (k) {
+      fl.dropPetals(Math.min(1, k / 0.45)); fl.swell(0.15 + 0.85 * k * k * (3 - 2 * k));
+      if (k > 0.55 && !arrowOn) { arrowOn = true; fl.highlight('ovary', 0.12); tag(MD.labels.arrow, function () { return fl.world(V(0, Y0 + 0.95, 0.2)); }); }
+    }, { ease: Lab.tween.ease.linear }).promise;
     L.arrive(state); day(7);
-    /* the ovary is lit, the arrow BẦU NHỤY → QUẢ shows, then we look at the whole plant where the young green fruit hangs */
-    fl.highlight('ovary', 1); Lab.audio.play('step');
-    tag(MD.labels.arrow, function () { return fl.world(V(0, Y0 + 0.95, 0.2)); });
+    /* the ovary is lit, the arrow shows, then we look at the whole plant in its pot where the young green fruit hangs */
+    Lab.audio.play('step');
     X.toast(MD.right.day7, { type: 'ok', ms: 8000 });
     await Lab.tween.wait(2.6).promise;
     await fade(function () {
@@ -71,9 +76,9 @@
       L.arrive(state); day(14); X.note = MD.right.day14; X.toast(MD.right.day14, { type: 'info', ms: 7000 }); pulse(true); X.busy--; X.refresh();
     } else {
       fruit.setSeeThrough(0); X.shot('plant', 900);
-      await Lab.tween.value(3.4, function (k) { place(0.7 + 0.2 * k); fruit.ripen(0.05 + 0.5 * k); plant.ripenOthers(0.5 * k); }, { ease: Lab.tween.ease.linear }).promise;       // Ngày 14 → 21
+      await Lab.tween.value(3.4, function (k) { place(0.7 + 0.2 * k); fruit.ripen(0.05 + 0.5 * k); plant.ripenOthers(0.45 * k); }, { ease: Lab.tween.ease.linear }).promise;       // Ngày 14 → 21
       day(21);
-      await Lab.tween.value(3.4, function (k) { place(0.9 + 0.2 * k); fruit.ripen(0.55 + 0.45 * k); plant.ripenOthers(0.5 + 0.5 * k); }, { ease: Lab.tween.ease.linear }).promise;     // Ngày 21 → 30
+      await Lab.tween.value(3.4, function (k) { place(0.9 + 0.2 * k); fruit.ripen(0.55 + 0.45 * k); plant.ripenOthers(0.45 + 0.55 * k); }, { ease: Lab.tween.ease.linear }).promise;     // Ngày 21 → 30
       L.arrive(state); day(30); Lab.audio.play('step');
       X.note = MD.right.ripe; X.toast(MD.right.ripe, { type: 'ok', ms: 8000 }); pulse(true); X.busy--; X.refresh();
     }

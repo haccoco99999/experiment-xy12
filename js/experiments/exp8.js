@@ -90,6 +90,14 @@
     };
     X.trayItems = function (ids) { return ids.map(function (id) { return { id: id, label: MD.tools[id], thumb: th[id] }; }); };
     UI.setTray(X.trayItems(CARDS), { onClick: function (item) { if (X.showCatInfo && (item.id === 'male' || item.id === 'female')) X.showCatInfo(item.id); } });
+    var alive = true; X.disposers.push(function () { alive = false; });
+    Mo.pigReady(function () {                                         // the pig model's skin pictures may still be loading when the tray is made: bake the two pictures again
+      if (!alive) return;
+      ['male', 'female'].forEach(function (sex) {
+        th[sex] = thumb(function () { return Mo.pig({ sex: sex }).group; }, { yaw: 0.7, pitch: 0.18 });
+        var img = document.querySelector('.card[data-id="' + sex + '"] img'); if (img) img.src = th[sex];
+      });
+    });
 
     /* ------------------------------------------------------------------ side panel */
     function stageName() {

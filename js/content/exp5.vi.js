@@ -77,9 +77,10 @@
       help: [
         'Kéo hoa cà chua từ khay bên trái, thả lên bàn quan sát. Nhấp vào hoa để xem thông tin.',
         'Kéo kính lúp đến gần hoa, rồi bấm QUAN SÁT CẤU TẠO HOA. Nhấp vào chấm đang nhấp nháy để xem từng bộ phận theo thứ tự.',
-        'Khi đã xem hết các bộ phận, bấm THỰC HIỆN THỤ PHẤN. Kéo que lấy phấn đến bao phấn, rồi kéo que có hạt phấn đến đầu nhụy.',
+        'Khi đã xem hết các bộ phận, bấm THỰC HIỆN THỤ PHẤN. Con ong hiện ở khay. Kéo ong đến chóp bao phấn để lấy phấn, rồi kéo ong mang phấn đến đầu nhụy.',
         'Nhấp vào hạt phấn trên đầu nhụy, kéo ống phấn xuống qua vòi nhụy, đưa đến một noãn, rồi kéo tế bào sinh dục đực vào noãn.',
-        'Bấm BẮT ĐẦU QUAN SÁT SỰ TẠO QUẢ VÀ HẠT và làm theo các thông báo. Bấm LÀM LẠI THÍ NGHIỆM bất cứ lúc nào để chơi lại từ đầu.'
+        'Bấm BẮT ĐẦU QUAN SÁT SỰ TẠO QUẢ VÀ HẠT và làm theo các thông báo. Bấm LÀM LẠI THÍ NGHIỆM bất cứ lúc nào để chơi lại từ đầu.',
+        'Mô hình ong 3D: "Bee" của Jakob Henerey (sketchfab.com/hellonintendo8), giấy phép CC BY 4.0.'
       ],
       busy: 'Em chờ một chút nhé.',
       placed: 'Đã đặt hoa cà chua. Hãy kéo kính lúp đến gần hoa.',
@@ -94,9 +95,14 @@
       obsDone: 'Em đã quan sát xong các bộ phận. Bấm THỰC HIỆN THỤ PHẤN.',
       stickLocked: 'Hãy quan sát xong cấu tạo hoa và bấm THỰC HIỆN THỤ PHẤN trước nhé.',
       stickDone: 'Hoa đã được thụ phấn rồi.',
-      toAnther: 'Hãy kéo que lấy phấn đến bao phấn.',
-      toStigma: 'Hãy kéo que có hạt phấn đến đầu nhụy.',
-      loaded: 'CÓ PHẤN',
+      toAnther: 'Kéo con ong ở khay đến chóp bao phấn để ong lấy phấn.',
+      toStigma: 'Ong đã mang phấn. Kéo ong đến đầu nhụy.',
+      loaded: 'ĐÃ MANG PHẤN',
+      /* the bee replaces the pollen stick of the md (user request 2026-12-12, SPEC-NOTES.md) */
+      bee: 'Ong',
+      beeToAnther: 'Hãy đưa ong đến chóp bao phấn trước để lấy hạt phấn.',
+      beeToStigma: 'Ong đã mang phấn. Hãy đưa ong đến đầu nhụy.',
+      realPhoto: 'Hoa cà chua thật',
       partsTitle: 'BỘ PHẬN CỦA HOA',
       timeTitle: 'THỜI GIAN',
       keepGoing: 'TIẾP TỤC TUA NHANH',

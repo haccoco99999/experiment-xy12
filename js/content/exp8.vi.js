@@ -201,7 +201,8 @@
         'Kéo heo đực và heo cái từ khay bên trái lên bàn quan sát, rồi bấm BẮT ĐẦU QUAN SÁT. Nhấp vào từng con heo để xác định heo đực và heo cái.',
         'Nhấp vào tinh trùng và trứng, rồi kéo tinh trùng vào khu vực heo đực, kéo trứng vào khu vực heo cái. Ở giai đoạn thụ tinh, kéo một tinh trùng đến gần trứng.',
         'Sau khi thụ tinh, thời gian tự chạy từ hợp tử, phôi, thai đến heo con và heo trưởng thành. Em chỉ cần quan sát.',
-        'Cuối cùng kéo 8 thẻ vào đúng thứ tự. Bấm LÀM LẠI THÍ NGHIỆM bất cứ lúc nào để chơi lại từ đầu.'
+        'Cuối cùng kéo 8 thẻ vào đúng thứ tự. Bấm LÀM LẠI THÍ NGHIỆM bất cứ lúc nào để chơi lại từ đầu.',
+        'Mô hình heo 3D: "Piglet" của grs (sketchfab.com/sgrosjean), giấy phép CC BY 4.0. Hình heo được chỉnh cho dễ thương hơn, màu da đổi để phân biệt: heo đực màu caramel, heo cái hồng kẹo, heo con hồng phấn.'
       ],
       busy: 'Em chờ một chút nhé.',
       zone: 'BÀN QUAN SÁT',

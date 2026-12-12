@@ -1,7 +1,7 @@
 /* Experiment 7 – "Tìm hiểu sự sinh sản và vòng đời của động vật đẻ trứng – Bướm".
-   This file: the garden with the host plant, the tool tray (male, female, magnifier, leaf, ruler), the side panel, the drop areas and the shared helpers
+   This file: the garden with the host plant, the tool tray (male, female, magnifier, ruler; the leaf card was dropped on 2026-12-12), the side panel, the drop areas and the shared helpers
    (flying, walking, name tags, cameras). The other files add the stages through Lab.exp7mods and share the object `X`:
-   exp7-bfly.js (two butterflies, mating, fertilization, egg laying), exp7-egg.js (magnifier, hatching), exp7-larva.js (feeding, moults, ruler, pupation),
+   exp7-bfly.js (two butterflies, mating, fertilization, egg laying), exp7-egg.js (magnifier, hatching), exp7-larva.js (eating, moults, ruler, pupation),
    exp7-pupa.js (the pupa, the 3D cut, emergence), exp7-finale.js (sorting the four stages, the end). Logic: js/logic/exp7.js. */
 (function (Lab) {
   'use strict';
@@ -13,7 +13,7 @@
     return o;
   }
   var PZ = -0.4;                                                     // the plant stands this far behind the middle of the table
-  var CARDS = ['male', 'female', 'lens', 'leaf', 'ruler'];
+  var CARDS = ['male', 'female', 'lens', 'ruler'];
   var SHOTS = {
     garden: { cx: 0.35, cy: 2.15, cz: PZ, w: 8.6, h: 5.0, pitch: 0.28, fov: 34 },
     pair: { cx: 1.9, cy: 3.75, cz: PZ, w: 4.6, h: 3.0, pitch: 0.18, fov: 34 },
@@ -90,11 +90,18 @@
       male: thumb(function () { return butterflyThumb('male'); }, { yaw: 0.5, pitch: 0.75 }),
       female: thumb(function () { return butterflyThumb('female'); }, { yaw: 0.5, pitch: 0.75 }),
       lens: thumb(function () { return Mo.magnifier(); }, { yaw: 0.3, pitch: 0.3 }),
-      leaf: thumb(function () { return Mo.leafPiece(1.3).group; }, { yaw: 0.4, pitch: 0.7 }),
       ruler: thumb(function () { return Mo.ruler(); }, { yaw: 0.3, pitch: 0.6 })
     };
     X.trayItems = function (ids) { return ids.map(function (id) { return { id: id, label: MD.tools[id], thumb: th[id] }; }); };
     UI.setTray(X.trayItems(CARDS), { onClick: function () { } });
+    var alive = true; X.disposers.push(function () { alive = false; });
+    Mo.butterflyReady(function () {                                   // the butterfly model's wing pictures may still be loading when the tray is made: bake the two pictures again
+      if (!alive) return;
+      ['male', 'female'].forEach(function (sex) {
+        th[sex] = thumb(function () { return butterflyThumb(sex); }, { yaw: 0.5, pitch: 0.75 });
+        var img = document.querySelector('.card[data-id="' + sex + '"] img'); if (img) img.src = th[sex];
+      });
+    });
 
     /* ------------------------------------------------------------------ side panel */
     function renderPanel() {
@@ -121,7 +128,7 @@
       UI.setProgress(MD.steps, L.stepStates(state), { locked: MD.msg.locked });
       UI.setCard('male', { ghost: state.malePlaced }); UI.setCard('lens', { ghost: Lab.lens.active() });
       UI.setCard('female', { ghost: state.femalePlaced && !(state.continued && !state.eggLaid && !X.busy) });
-      UI.setCard('ruler', { ghost: !!X.rulerOn }); UI.setCard('leaf', { ghost: !!X.leafBusy });
+      UI.setCard('ruler', { ghost: !!X.rulerOn });
       renderPanel(); Lab.loop.wake();
     };
 
@@ -132,7 +139,7 @@
     ['eggs', 'larva', 'pupa'].forEach(function (name) {
       Lab.drag.addZone({
         id: name, label: '', pad: 12, priority: 8, rect: function () { var b = X.targets[name] && X.targets[name](); return b ? Lab.stage.rectOf(b, 0) : null; },
-        accepts: function (it) { return it.id === 'lens' || (name === 'larva' && (it.id === 'leaf' || it.id === 'ruler')); }
+        accepts: function (it) { return it.id === 'lens' || (name === 'larva' && it.id === 'ruler'); }
       });
     });
     Lab.drag.setHandler({ onStart: X.touch, onDrop: function (item, hits) { X.touch(); return handleDrop(item.id, hits[0] || null); } });
@@ -145,7 +152,7 @@
     /* the little hint: a card pulses when the student waits for a while */
     hintTimer = setInterval(function () {
       if (X.busy || X.growing || performance.now() - X.lastAction < 10000 || state.complete) return;
-      var k = L.promptKey(state), id = k === 'placeTask' ? (state.malePlaced ? 'female' : 'male') : k === 'layTask' ? 'female' : k === 'lensEggsTask' || k === 'lensPupaTask' ? 'lens' : k === 'feedTask' ? 'leaf' : null;
+      var k = L.promptKey(state), id = k === 'placeTask' ? (state.malePlaced ? 'female' : 'male') : k === 'layTask' ? 'female' : k === 'lensEggsTask' || k === 'lensPupaTask' ? 'lens' : null;
       if (id) UI.setCard(id, { pulse: true });
     }, 1000);
     var stopTick = Lab.loop.add(function (dt, time) { X.bf.forEach(function (b) { b.update(time); }); X.ticks.forEach(function (f) { f(dt, time); }); }, { ambient: true });

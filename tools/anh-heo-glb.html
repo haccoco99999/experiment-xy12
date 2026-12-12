@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Ảnh da heo (mô hình GLB)</title></head>
+<body>
+<!-- Developer helper (2026-12-12): the skin pictures of the pig model of Experiment 8.
+     First run "node tools/make-pig-glb.mjs --png": it saves the model's colour and normal pictures as assets/thi-nghiem-8/piglet-color.png
+     and piglet-normal.png (2048 px). Then open this file in headless Edge or Chrome with --allow-file-access-from-files and --dump-dom.
+     It makes four 1024 px WebP pictures: "kitten" (the piglet, powder pink), "female" (the sow, candy pink), "male" (the boar, soft caramel)
+     and "normal" (the bumps, shared by all three). Since 2026-12-12 (the user asked for cuter pigs for children) the colour picture is
+     softened first (a small blur takes away the realistic bristles), then tinted bright and clean. The tint follows the lightness of the picture,
+     so the nostrils and the shading stay. The two eyeballs (the top right corner of the picture, x above 0.835, y below 0.245) are painted
+     a dark glossy brown, like the button eyes of a soft toy. The result goes into the pre element "out" as JSON;
+     save the pictures as assets/thi-nghiem-8/heo-con.webp, heo-nai.webp, heo-duc.webp and heo-normal.webp,
+     then run "node tools/make-pig-glb.mjs" again. -->
+<pre id="out">working</pre>
+<script>
+(async function () {
+  function load(u) { return new Promise(function (ok, bad) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = bad; im.src = u; }); }
+  try {
+    var S = 1024, c = document.createElement('canvas'); c.width = c.height = S; var g = c.getContext('2d'), res = {};
+    g.drawImage(await load('../assets/thi-nghiem-8/piglet-normal.png'), 0, 0, S, S); res.normal = c.toDataURL('image/webp', 0.9);
+    g.filter = 'blur(1.6px)'; g.drawImage(await load('../assets/thi-nghiem-8/piglet-color.png'), 0, 0, S, S); g.filter = 'none';
+    var src = g.getImageData(0, 0, S, S);
+    /* tint: the new colour of a mid-light pixel (0-255); mix: how much of it replaces the old colour */
+    function tint(rgb, mix, gain) {
+      var d = new ImageData(new Uint8ClampedArray(src.data), S, S), p = d.data;
+      for (var i = 0; i < p.length; i += 4) {
+        var l = (0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]) / 255, k = Math.min(1.25, l * gain), px = (i / 4) % S, py = Math.floor(i / 4 / S);
+        if (px > 0.835 * S && py < 0.245 * S) { p[i] = 34 + l * 46; p[i + 1] = 22 + l * 30; p[i + 2] = 20 + l * 26; continue; }
+        for (var ch = 0; ch < 3; ch++) p[i + ch] = Math.round(p[i + ch] * (1 - mix) + Math.min(255, rgb[ch] * k) * mix);
+      }
+      g.putImageData(d, 0, 0); return c.toDataURL('image/webp', 0.86);
+    }
+    res.kitten = tint([255, 178, 196], 0.88, 1.14);
+    res.female = tint([255, 150, 182], 0.85, 1.12);
+    res.male = tint([246, 168, 92], 0.9, 1.16);
+    document.getElementById('out').textContent = JSON.stringify(res);
+  } catch (e) { document.getElementById('out').textContent = 'ERROR ' + e; }
+})();
+</script>
+</body></html>

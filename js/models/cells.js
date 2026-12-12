@@ -1,5 +1,5 @@
 /* Cell-stage models for Experiment 8 (drawn far bigger than life, in soft colours, nothing scary).
-   • Mo.sperm(): a head and a tail that waves; the nose points to +x; api.update(time) waves the tail.
+   • Mo.sperm(): the user's pig sperm picture on a strip (head centre at the origin, nose to +x); api.update(time) waves the tail.
    • Mo.egg(): a big round egg: a clear outer coat, smooth cytoplasm, a nucleus with a nucleolus (no small grains); setGlow(k) lights it, setZygote(k) turns it into the zygote (k = 1): brighter shell, bigger nucleus.
    • Mo.embryo(): setT(t), t = 0 one small cell … 3 a curled body with a head (day 35).
    • Mo.fetus(): setStage(k), k = 0 (day 45) … 2 (day 110). Shows a simple whole-piglet model without internal organs; near birth the tail is tucked against the body. */
@@ -13,8 +13,33 @@
   function glowSprite(hex, size) { var s = new T.Sprite(new T.SpriteMaterial({ map: M.tex.glow(), color: hex, transparent: true, opacity: 0, depthWrite: false, fog: false })); s.scale.setScalar(size); s.renderOrder = 9; s.userData.noPick = true; return s; }
 
   /* ---------------------------------------------------------------- sperm */
-  Mo.sperm = function () {
+  Mo.sperm = function () {          // since 2026-12-12 the user's picture of a pig sperm (Lab.assets.exp8.sperm) on a thin strip that bends: the tail waves, the head stays still
     var g = new T.Group(); g.name = 'sperm';
+    var pic = Lab.assets && Lab.assets.exp8 && Lab.assets.exp8.sperm;
+    if (!pic) return oldSperm(g);
+    var LW = 1.3, LH = LW * 276 / 900, HX = 0.855, HY = 0.36;                  // the picture is 900 × 276; the head centre is at 85.5 % across, 36 % down
+    var geo = new T.PlaneGeometry(LW, LH, 56, 1); geo.translate((0.5 - HX) * LW, (HY - 0.5) * LH, 0);    // the head centre at the origin, the nose to +x
+    var pos = geo.attributes.position, base = Float32Array.from(pos.array);
+    if (!spermTex) { spermTex = new T.TextureLoader().load(pic, function () { Lab.loop.wake(); }); spermTex.colorSpace = T.SRGBColorSpace; }
+    var mat = new T.MeshBasicMaterial({ map: spermTex, transparent: true, side: T.DoubleSide, depthWrite: false, fog: false, alphaTest: 0.02 });
+    var strip = new T.Mesh(geo, mat); strip.renderOrder = 6; strip.frustumCulled = false; g.add(strip);
+    var tipX = (1 - HX) * LW;
+    var api = {
+      group: g, head: strip, mat: mat, phase: Math.random() * 6.28, speed: 1,
+      update: function (t) {
+        for (var i = 0; i < pos.count; i++) {
+          var x = base[i * 3], u = (tipX - x) / LW, k = u < 0.3 ? 0 : (u - 0.3) / 0.7;      // u = 0 at the nose, 1 at the tail end
+          pos.array[i * 3 + 1] = base[i * 3 + 1] + Math.sin(t * 9 * api.speed + api.phase - u * 8) * 0.07 * k * k;
+        }
+        pos.needsUpdate = true;
+      },
+      glow: function (on) { mat.color.setScalar(on ? 1.6 : 1); Lab.loop.wake(); }
+    };
+    api.update(0);
+    return api;
+  };
+  var spermTex = null;
+  function oldSperm(g) {             // the drawn sperm, used only if the picture file is missing
     var mat = M.std(0xa6dcff, { roughness: 0.3, emissive: 0x2a5f8a, emissiveIntensity: 0.55 });
     var head = ell(0.13, 0.085, 0.085, mat); g.add(head);
     var tube = new P.TubeGeo(14, 6), tail = new T.Mesh(tube.geometry, mat); tail.frustumCulled = false; g.add(tail);
@@ -29,7 +54,7 @@
     };
     api.update(0);
     return api;
-  };
+  }
 
   /* ---------------------------------------------------------------- egg and zygote */
   Mo.egg = function () {             // since 2026-12-09 one big clean cell: no small grains around it (the user found them confusing)
@@ -42,7 +67,7 @@
     var halo = glowSprite(0xffe9a0, 3.4); g.add(halo);
     var c0 = new T.Color(0xc76ba7), c1 = new T.Color(0x8e4bd0), p0 = V(0.15, 0.05, 0.36);
     var api = {
-      group: g, shell: shell,
+      group: g, shell: shell, nucleus: nuc,
       setGlow: function (k) { halo.material.opacity = 0.85 * cl(k); halo.scale.setScalar(3.2 + 0.7 * cl(k)); cytoMat.emissive.setHex(k > 0 ? 0xffe0a0 : 0xffd9c0); cytoMat.emissiveIntensity = 0.18 + 0.3 * cl(k); Lab.loop.wake(); },
       setZygote: function (k) {
         k = cl(k); nucMat.color.copy(c0).lerp(c1, k); nuc.scale.setScalar(1 + 0.45 * k); nuc.position.lerpVectors(p0, V(0, 0, 0.32), k); shellMat.opacity = 0.38 + 0.18 * k; Lab.loop.wake();

@@ -196,6 +196,7 @@
     root.traverse(function (o) {
       if (o.isLight && o.dispose) o.dispose();          // frees the light's shadow map (a big GPU texture)
       if (o.geometry) o.geometry.dispose();
+      if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose();    // the bone texture of a skinned model (the pig, 2026-12-12)
       var mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
       mats.forEach(function (m) {
         if (m.userData && m.userData.shared) return;

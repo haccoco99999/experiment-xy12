@@ -143,6 +143,7 @@
     app: {
       titlePrefix: 'THÍ NGHIỆM 3: ',
       helpReset: 'Bấm LÀM LẠI THÍ NGHIỆM bất cứ lúc nào để chơi lại từ đầu.',
+      helpCredit: 'Mô hình gà 3D: "Chicken Rig" của FourthGreen (sketchfab.com/FourthGreen), giấy phép CC BY-NC 4.0 (chỉ dùng phi thương mại). Mô hình gốc là gà mái, được chỉnh thành gà con lông vàng: đầu to hơn, cổ ngắn, bỏ mào và tích.',
       cageOne: 'Đã đặt chuồng 1. Em hãy đặt nốt chuồng 2 nhé.',
       cageTwo: 'Đã đặt chuồng 2. Em hãy đặt nốt chuồng 1 nhé.',
       chickAOnly: 'Gà con A đã vào chuồng 1. Em hãy đặt gà con B vào chuồng 2 nhé.',

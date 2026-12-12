@@ -9,12 +9,29 @@
   function press(idx, n) { var b = document.querySelectorAll('.thermo .btn-round')[idx]; for (var i = 0; i < n; i++) { b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); } }
 
   /* Experiment 3: cages A/B, chicks, food / water / lamp / lid, cage 2's thermostat is the 3rd and 4th round button. */
+  /* LÀM LẠI twice after the scenario ?upto=… (default `def`): the first round may leave pictures that are made once and kept on purpose,
+     the second round must leave exactly the same as the first (the result goes into the page title). Used for the 3D animal models of 2026-12-12. */
+  async function resetTwice(list, def) {
+    var upto = new URLSearchParams(location.search).get('upto') || def, cur = function () { return Lab.app.current.inst.api; };
+    await adv(1.0); var a = JSON.stringify(Lab.app.snapshot());
+    await list[upto](cur()); Lab.app.reset(); await adv(1.0); var b = JSON.stringify(Lab.app.snapshot());
+    await list[upto](cur()); Lab.app.reset(); await adv(1.0); var c = JSON.stringify(Lab.app.snapshot());
+    document.title = (b === c ? 'RESET OK ' : 'RESET DIFF ') + a + ' | ' + b + ' | ' + c;
+  }
   var S3 = {
     start: async function () { },
     cages: async function (api) { api.drop('cage1', 'bench'); api.drop('cage2', 'bench'); await adv(3); },
     setup: async function (api) { await S3.cages(api); api.drop('chickA', 'cage1'); api.drop('chickB', 'cage2'); await adv(2.5); },
     /* a close look at chick B and at the lit lamp of cage 1 (looks only) */
     closeB: async function (api) { await S3.setup(api); await adv(2); var p = api.chicks.B.group.getWorldPosition(new THREE.Vector3()); Lab.stage.shot({ tx: p.x, ty: p.y + 0.5, tz: p.z, dist: 3.2, yaw: 0.5, pitch: 0.18 }); await adv(0.3); },
+    /* chick B held in one pose (looks only); URL: pose=name:value,name:value (the pose numbers of js/models/chick.js), yaw */
+    chickPose: async function (api) {
+      await S3.setup(api); await adv(1); var c = api.chicks.B, up = c.update, P = {};
+      (new URLSearchParams(location.search).get('pose') || '').split(',').filter(Boolean).forEach(function (e) { var k = e.split(':'); P[k[0]] = +k[1]; });
+      c.update = function (dt, t) { Object.assign(c.pose, P); up(dt, t); };
+      await adv(1.5); var p = c.group.getWorldPosition(new THREE.Vector3());
+      Lab.stage.shot({ tx: p.x, ty: p.y + 0.5, tz: p.z, dist: 3, yaw: +(new URLSearchParams(location.search).get('yaw') || 0.9), pitch: 0.15 }); await adv(0.3);
+    },
     closeA: async function (api) { await S3.setup(api); await adv(2); var p = api.chicks.A.group.getWorldPosition(new THREE.Vector3()); Lab.stage.shot({ tx: p.x + 0.3, ty: p.y + 0.8, tz: p.z, dist: 5.5, yaw: -0.2, pitch: 0.25 }); await adv(0.3); },
     run: async function (api, o) {
       await S3.setup(api);
@@ -31,7 +48,8 @@
     water: function (api) { return S3.run(api, { tools: ['food', 'lamp'], temp: 33 }); },
     dark: function (api) { return S3.run(api, { tools: ['food', 'water'], temp: 33 }); },
     dead: function (api) { return S3.run(api, { tools: ['lid'], temp: 33 }); },
-    default37: function (api) { return S3.run(api, { tools: ['food', 'water', 'lamp'] }); }
+    default37: function (api) { return S3.run(api, { tools: ['food', 'water', 'lamp'] }); },
+    resetCheck: function () { return resetTwice(S3, 'healthy'); }
   };
 
   /* Experiment 2: the plant, the gases (dragged with real pointer events), water and minerals. */
@@ -121,7 +139,8 @@
       api.drop('food', 'near'); await adv(6.5); api.drop('water', 'near'); await adv(24 + 24);
       document.getElementById('caption').innerHTML = ''; document.getElementById('toasts').innerHTML = '';
     },
-    replay: async function (api) { await S4.finale(api); click('.synth-btn'); await adv(1.5); }
+    replay: async function (api) { await S4.finale(api); click('.synth-btn'); await adv(1.5); },
+    resetCheck: function () { return resetTwice(S4, 'food'); }
   };
 
   /* Experiment 5: the tomato flower. Tools use the API, the dots and buttons are clicked, the pollen tube and the male cell are dragged with pointer events. */
@@ -132,6 +151,7 @@
     return { x: p.x, y: p.y };
   }
   var S5 = {
+    resetCheck: function () { return resetTwice(S5, 'buzz'); },
     start: async function () { },
     placed: async function (api) { api.drop('flower', 'bench'); await adv(3); },
     lens: async function (api) { await S5.placed(api); api.drop('lens', 'flower'); await adv(1.2); },
@@ -147,11 +167,15 @@
       await dragCard('lens', at(0, X.Y0 + 0.6, 0)); await adv(1.2); click('.panel-btn'); await adv(2.8);
       for (var i = 0; i < 8; i++) { dots5()[i].click(); await adv(1.4); } await adv(9);
       click('.panel-btn'); await adv(2.8);
-      await dragCard('stick', at(0.2, X.Y0 + 0.9, 0.05)); await adv(4.5);
+      await dragCard('stick', at(0.2, X.Y0 + 0.9, 0.05)); await adv(7);
       await dragCard('stick', at(0, X.Y0 + 1.46, 0)); await adv(9);
       var t = X.flower.group.userData.turn || {}; document.title = 'yaw=' + (t.yaw || 0).toFixed(2) + ' step=' + JSON.stringify(api.state().stage || api.state().step || '');
     },
-    loaded: async function (api) { await S5.pollen(api); api.drop('stick', 'anther'); await adv(4.5); },
+    loaded: async function (api) { await S5.pollen(api); api.drop('stick', 'anther'); await adv(7); },
+    info: async function (api) { await S5.placed(api); var X = api.X, p = Lab.stage.project(X.flower.world(new THREE.Vector3(0.6, X.Y0 + 0.45, 0.3))); ev('pointerdown', p.x, p.y, Lab.stage.canvas); ev('pointerup', p.x, p.y, Lab.stage.canvas); await adv(1.5); },
+    buzz: async function (api) { await S5.pollen(api); api.drop('stick', 'anther'); await adv(2.2); },
+    beeStigma: async function (api) { await S5.loaded(api); api.drop('stick', 'stigma'); await adv(1.6); },
+    beeWrong: async function (api) { await S5.pollen(api); api.drop('stick', 'petal'); await adv(1.6); },
     fert: async function (api) { await S5.loaded(api); api.drop('stick', 'stigma'); await adv(9); await adv(8); },
     germ: async function (api) {
       await S5.fert(api); var X = api.X, p = Lab.stage.project(X.flower.world(new THREE.Vector3(0, X.Y0 + 1.6, 0)));
@@ -170,6 +194,8 @@
       var m = X.scene.children.filter(function (o) { return o.isMesh && o.geometry.type === 'SphereGeometry' && o.material.type === 'MeshBasicMaterial' && Math.abs(o.geometry.parameters.radius - 0.04) < 1e-6; })[0];
       var p = Lab.stage.project(m.getWorldPosition(new THREE.Vector3())); await dragMol({ x: p.x, y: p.y }, { x: c.x, y: c.y }); await adv(12);
     },
+    d3: async function (api) { await S5.male(api); click('.panel-btn'); await adv(4.4); },
+    d5: async function (api) { await S5.male(api); click('.panel-btn'); await adv(7.2); },
     d7: async function (api) { await S5.male(api); click('.panel-btn'); await adv(16); },
     d14: async function (api) { await S5.d7(api); click('.panel-btn'); await adv(5); },
     seeds: async function (api) {
@@ -281,13 +307,33 @@
       document.querySelector('#modal-root .panel-btn').click();
       await until('back in the garden', function () { return api.state().continued && !api.X.busy; }, 30);
     },
+    /* LÀM LẠI after the pair is on the branch: what is left must equal a fresh start (the result goes into the page title) */
+    resetCheck: async function (api) {
+      await adv(1.0); var a = JSON.stringify(Lab.app.snapshot());
+      await S7.mating(api); Lab.app.reset(); await adv(1.0); var b = JSON.stringify(Lab.app.snapshot());
+      document.title = (a === b ? 'RESET OK ' : 'RESET DIFF ') + a + ' | ' + b;
+    },
+    /* the fertilization screen (2026-12-12 pictures): the sperm on its way, going in through the micropyle, the zygote */
+    fertOpen: async function (api) {
+      await S7.pair(api);
+      var m = api.X.bf[0].group, f = api.X.bf[1].group;
+      await dragMol(at(m), world(f.position.x - 0.25, f.position.y, f.position.z));
+      await until('the fertilization screen', function () { return !!document.querySelector('#modal-root .fert-arena'); }, 40);
+    },
+    fertSwim: async function (api) { await S7.fertOpen(api); await adv(1.0); },
+    fertIn: async function (api) { await S7.fertOpen(api); await adv(3.5); },
+    fertNuc: async function (api) { await S7.fertOpen(api); await adv(4.5); },
+    fertDone: async function (api) { await S7.fertOpen(api); await until('the fertilization button', function () { var b = document.querySelector('#modal-root .panel-btn'); return b && !b.hidden; }, 40); await adv(1.5); },
+    laying: async function (api) { await S7.mated(api); api.drop('female', 'leaf'); await adv(4.5); },   // the female under the leaf, laying
     laid: async function (api) { await S7.mated(api); api.drop('female', 'leaf'); await until('eggs laid', function () { return api.state().eggLaid && !api.X.busy; }, 90); },
     eggs: async function (api) { await S7.laid(api); api.drop('lens', 'eggs'); await until('eggs under the glass', function () { return api.state().eggObserved; }, 20); },
-    larva: async function (api) { await S7.eggs(api); await pressPanel(api, 'hatch'); await until('the caterpillar', function () { return api.state().larvaAppeared && !api.X.busy; }, 90); },
+    larva: async function (api) { await S7.eggs(api); await pressPanel(api, 'hatch'); await until('the caterpillar', function () { return api.state().larvaAppeared; }, 90); await adv(0.5); },
+    /* since 2026-12-12 there is no leaf card: the caterpillar starts eating its own leaf by itself */
+    eating: async function (api) { await S7.larva(api); await adv(6.5); },
     fed: async function (api) {
       await S7.larva(api);
+      await until('first meal', function () { return api.state().larvaFed; }, 60);
       api.drop('ruler', 'larva'); await adv(2);
-      api.drop('leaf', 'larva'); await until('first meal', function () { return api.state().larvaFed; }, 60);
     },
     pupa: async function (api) {
       await S7.fed(api);
@@ -311,9 +357,13 @@
     adult: async function (api) { await S7.cut(api); await pressPanel(api, 'emerge'); await until('the new butterfly', function () { return api.state().adult && !api.X.busy; }, 180); },
     /* since 2026-11-15 the magnifier and the four dots are optional: the same story without them, ending at the flower */
     quick: async function (api) {
-      await S7.laid(api); await pressPanel(api, 'hatch'); await until('the caterpillar', function () { return api.state().larvaAppeared && !api.X.busy; }, 90);
-      api.drop('leaf', 'larva'); await until('three moults and the pupa', function () { return api.state().pupaFormed && !api.X.busy && !api.X.growing; }, 240);
+      await S7.laid(api); await pressPanel(api, 'hatch');
+      await until('three moults and the pupa', function () { return api.state().pupaFormed && !api.X.busy && !api.X.growing; }, 240);
       await pressPanel(api, 'emerge'); await until('the new butterfly at the flower', function () { return api.state().adult && !api.X.busy; }, 180);
+    },
+    nectar: async function (api) {     /* the new butterfly drinking at the flower (it lands 3.4 s after it becomes an adult) */
+      await S7.cut(api); await pressPanel(api, 'emerge');
+      await until('the adult flies off', function () { return api.state().adult; }, 180); await adv(6.0);
     },
     finale: async function (api) {
       await S7.adult(api);
@@ -344,6 +394,15 @@
       api.drop('female', 'table'); await until('female cat', function () { return api.state().femalePlaced && !api.X.busy; }, 30);
       await pressPanel(api, 'start'); await until('phase identify', function () { return api.state().phase === 1 && !api.X.busy; }, 30);
     },
+    /* LÀM LẠI while the piglet walks (2026-12-12, the skinned pig model), twice: the first round may leave the shared pictures that are made once
+       and kept (the sperm and egg photos, the piglet skin), the second round must leave exactly the same as the first (the result goes into the page title) */
+    resetCheck: async function (api) {
+      var upto = new URLSearchParams(location.search).get('upto') || 'growth', cur = function () { return Lab.app.current.inst.api; };
+      await adv(1.0); var a = JSON.stringify(Lab.app.snapshot());
+      await S8[upto](api); Lab.app.reset(); await adv(1.0); var b = JSON.stringify(Lab.app.snapshot());
+      await S8[upto](cur()); Lab.app.reset(); await adv(1.0); var c = JSON.stringify(Lab.app.snapshot());
+      document.title = (b === c ? 'RESET OK ' : 'RESET DIFF ') + a + ' | ' + b + ' | ' + c;
+    },
     pigClose: async function (api) {     /* a close look at the two adult pigs (model check) */
       await S8.place(api); await adv(1.5);
       var q = new URLSearchParams(location.search), who = q.get('pig') || 'male', pg = null;
@@ -373,6 +432,11 @@
       await until('fertilized', function () { return api.state().fertilized; }, 40);
       await until('the zygote phase', function () { return api.state().phase >= 4 && !api.X.busy; }, 60);
     },
+    /* 2026-12-12 picture sperm: the ten sperms around the egg, one going in through the coat, its nucleus on the way to the egg's nucleus */
+    fertReady: async function (api) { await S8.cells(api); await until('the big egg', function () { return !!found('sperm') && !!found('egg') && !api.X.busy; }, 40); await adv(0.5); },
+    fertGo: async function (api) { await S8.fertReady(api); await dragMol(at(found("sperm")), at(found("egg"))); await adv(1.3); },
+    fertIn: async function (api) { await S8.fertReady(api); await dragMol(at(found("sperm")), at(found("egg"))); await adv(1.9); },
+    fertNuc: async function (api) { await S8.fertReady(api); await dragMol(at(found('sperm')), at(found('egg'))); await adv(3.7); },
     /* since 2026-12-09 everything from the zygote to the adult runs by itself (no magnifier, no clicks): each scenario waits for its stage */
     zygote: async function (api) {
       await S8.fert(api);

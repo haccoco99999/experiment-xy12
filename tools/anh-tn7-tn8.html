@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Ảnh thí nghiệm 7 và 8</title></head>
+<body>
+<!-- Developer helper (2026-12-12): cleans the pictures of Experiments 7 and 8 (the sperm and egg pictures) and makes them small enough to embed.
+     Open it in headless Edge or Chrome with --allow-file-access-from-files and --dump-dom. It reads, next to this file's folder,
+     assets/thi-nghiem-7/tinh-trung-buom.png, trung-buom.png and assets/thi-nghiem-8/tinh-trung-heo.png
+     (put the originals there first; they are not kept in git). For each picture it clears the faint speckles of the background and the
+     small star mark (only the biggest connected shapes are kept), turns a sperm so its head points right and trims the empty border.
+     The result (WebP) is written into the pre element "out" as JSON; tools/make-tn7-tn8-photos.mjs saves and embeds it. -->
+<pre id="out">working</pre>
+<script>
+(async function () {
+  function load(u) { return new Promise(function (ok, bad) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = bad; im.src = u; }); }
+  /* keep the pixels whose alpha is at least A and that belong to a connected shape at least `keep` times the size of the biggest one */
+  function clean(img, A, keep) {
+    var W = img.width, H = img.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var g = c.getContext('2d'); g.drawImage(img, 0, 0); var d = g.getImageData(0, 0, W, H), p = d.data, N = W * H;
+    var lab = new Int32Array(N), sizes = [0], stack = new Int32Array(N), i, n = 0;
+    for (i = 0; i < N; i++) {
+      if (lab[i] || p[i * 4 + 3] < A) continue;
+      n++; var top = 0, size = 0; stack[top++] = i; lab[i] = n;
+      while (top) {
+        var q = stack[--top], x = q % W, y = (q - x) / W; size++;
+        for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+          var xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          var r = yy * W + xx; if (!lab[r] && p[r * 4 + 3] >= A) { lab[r] = n; stack[top++] = r; }
+        }
+      }
+      sizes.push(size);
+    }
+    var big = Math.max.apply(null, sizes), ok = sizes.map(function (s) { return s >= big * keep; });
+    for (i = 0; i < N; i++) if (!ok[lab[i]] || !lab[i]) p[i * 4 + 3] = 0;
+    g.putImageData(d, 0, 0); return c;
+  }
+  /* turn by `ang` (radians), trim the empty border, scale so the longer side is `max` */
+  function finish(src, ang, max) {
+    var S = Math.ceil(Math.hypot(src.width, src.height)), c = document.createElement('canvas'); c.width = c.height = S;
+    var g = c.getContext('2d'); g.translate(S / 2, S / 2); g.rotate(ang); g.drawImage(src, -src.width / 2, -src.height / 2);
+    var p = g.getImageData(0, 0, S, S).data, x0 = S, y0 = S, x1 = 0, y1 = 0, x, y;
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) if (p[(y * S + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    var w = x1 - x0 + 1, h = y1 - y0 + 1, sc = max / Math.max(w, h), o = document.createElement('canvas');
+    o.width = Math.round(w * sc); o.height = Math.round(h * sc); o.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, o.width, o.height);
+    return o;
+  }
+  var jobs = [
+    { key: 'bflySperm', file: '../assets/thi-nghiem-7/tinh-trung-buom.png', A: 40, keep: 0.05, ang: Math.PI - Math.atan2(1705, 1645), max: 900 },   // head (thin point) at the top left
+    { key: 'bflyEgg', file: '../assets/thi-nghiem-7/trung-buom.png', A: 150, keep: 0.05, ang: 0, max: 640 },
+    { key: 'pigSperm', file: '../assets/thi-nghiem-8/tinh-trung-heo.png', A: 40, keep: 0.05, ang: -Math.atan2(740, -1600), max: 900 }  // head at the bottom left
+  ], res = {};
+  try {
+    var only = location.hash.slice(1), A = {};
+    location.search.slice(1).split('&').forEach(function (kv) { var a = kv.split('='); if (a[1]) A[a[0]] = +a[1]; });
+    for (var j = 0; j < jobs.length; j++) {
+      var J = jobs[j]; if (A[J.key]) J.A = A[J.key];
+      var o = finish(clean(await load(J.file), J.A, J.keep), J.ang, J.max);
+      res[J.key] = o.toDataURL('image/webp', 0.86); res[J.key + 'Size'] = [o.width, o.height];
+      if (only === 'preview') {                                  // a check picture over a coloured background
+        var v = document.createElement('canvas'); v.width = o.width; v.height = o.height; var vg = v.getContext('2d');
+        vg.fillStyle = '#c33a8a'; vg.fillRect(0, 0, v.width, v.height); vg.drawImage(o, 0, 0); res[J.key + 'Preview'] = v.toDataURL('image/png');
+      }
+    }
+    document.getElementById('out').textContent = JSON.stringify(res);
+  } catch (e) { document.getElementById('out').textContent = 'ERROR ' + e; }
+})();
+</script>
+</body></html>

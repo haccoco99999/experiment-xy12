@@ -76,6 +76,7 @@
     await X.walk([V(e.x + 0.05, e.y - 0.09, e.z), V(e.x + 0.07, e.y - 0.08, e.z + 0.12), V(e.x + 0.09, e.y - 0.05, 0.26), V(e.x + 0.08, e.y + 0.03, 0.31), V(e.x + 0.02, e.y + 0.1, 0.24), V(2.35, 1.72, 0.1), rest], 5.2, under);
     L.arriveDay(state, 7); Lab.audio.play('step');
     X.tag(MD.labels.larva, function () { return lv.g.position.clone().add(V(0, 0.55, 0.1)); }, 'part', 5200); X.toast(MD.right.larva, { type: 'info', ms: 7000 });
-    X.busy--; X.refresh();
+    X.refresh(); await X.wait(2.4);
+    X.busy--; X.feed();                                              // it starts eating its leaf by itself (exp7-larva.js; no leaf card since 2026-12-12)
   }
 });

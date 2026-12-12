@@ -1,8 +1,9 @@
 /* Lab.models.tomatoPlant – a whole tomato plant for Experiment 5, drawn after the picture the user sent on 2026-11-10: an upright stem,
-   compound leaves with toothed leaflets, bunches of small yellow flowers at the top, green and red fruits, and the roots in the open
-   under the stem (the plant stands on its roots on the table). 1 unit = 10 cm; the plant is about 48 cm tall.
+   compound leaves with toothed leaflets, bunches of small yellow flowers at the top and a few other fruits. Since 2026-12-12 (user request)
+   it grows in a terracotta pot full of soil, with its roots inside the pot, and the other fruits are green at first and ripen with the
+   followed fruit (ripenOthers). 1 unit = 10 cm; the plant is about 48 cm tall.
    The fruit the student follows is not part of the plant: the experiment hangs a Mo.tomatoFruit at `anchor` (local) and moves it itself.
-   api: group, anchor (Vector3), stalkTop (Vector3), world(v), ripenOthers(k) (0..1: the green fruits of the lower bunch turn red a little). */
+   api: group, anchor (Vector3), world(v), ripenOthers(k) (0 = all green, as on day 7 … 1 = the older ones red, as on day 30). */
 (function (Lab) {
   'use strict';
   var T = window.THREE, M = Lab.mat, P = Lab.prim, U = Lab.util, Mo = Lab.models;
@@ -118,7 +119,7 @@
 
     /* ---- the other fruits, at different ages, each with its star of sepals and a short stalk ---- */
     var others = [];
-    function fruit(attachY, at, r, color) {
+    function fruit(attachY, at, r, color, ripe) {
       var s = stemAt(attachY), mid = s.clone().lerp(at, 0.5).add(V(0, 0.16, 0)), top = at.clone().add(V(0, r * 0.85, 0));
       g.add(tube(new T.QuadraticBezierCurve3(s, mid, top), 0.014, 0.011, stalkMat, 8, 5));
       var mat = M.std(color, { roughness: 0.28 }), body = new T.Mesh(P.ellipsoid(r, r * 0.86, r, 26), mat); body.position.copy(at); body.castShadow = true; g.add(body);
@@ -126,31 +127,44 @@
         var a = i * 1.2566, sp = new T.Mesh(petalGeo, sepMat); sp.scale.setScalar(r * 5.5); sp.position.copy(top).add(V(0, -0.01, 0));
         sp.rotation.set(0.25, a, 0, 'YXZ'); g.add(sp);
       }
-      others.push({ mat: mat, start: new T.Color(color) });
+      others.push({ mat: mat, start: new T.Color(color), ripe: ripe == null ? null : new T.Color(ripe) });
     }
-    fruit(2.32, V(-0.27, 1.98, 0.24), 0.2, 0xd8261b);               // the pair of red fruits low on the plant
-    fruit(2.32, V(0.1, 1.96, 0.3), 0.21, 0xe0301e);
-    fruit(3.62, V(0.17, 3.42, 0.24), 0.17, 0xd92a1d);               // a red one under the upper leaves
-    fruit(4.35, V(0.24, 4.22, 0.16), 0.13, 0x9ccc62);               // young green ones near the flowers
+    fruit(2.32, V(-0.27, 1.98, 0.24), 0.2, 0x6aae3c, 0xd8261b);     // the pair low on the plant: green now, red on day 30
+    fruit(2.32, V(0.1, 1.96, 0.3), 0.21, 0x63a839, 0xe0301e);
+    fruit(3.62, V(0.17, 3.42, 0.24), 0.17, 0x72b443, 0xd92a1d);     // one under the upper leaves
+    fruit(4.35, V(0.24, 4.22, 0.16), 0.13, 0x9ccc62);               // young green ones near the flowers (they stay green)
     fruit(3.95, V(0.5, 3.86, 0.05), 0.12, 0xa8d06a);
 
     /* ---- the roots: a short tap root and many side roots that spread and reach down to the table, with fine root hairs ---- */
-    g.add(tube(new T.CatmullRomCurve3([V(0, BASE, 0), V(0.02, 0.7, 0.01), V(-0.03, 0.38, 0), V(0.02, 0.06, 0.02)]), 0.06, 0.012, rootMat, 14, 7));
+    g.add(tube(new T.CatmullRomCurve3([V(0, BASE, 0), V(0.02, 0.7, 0.01), V(-0.03, 0.38, 0), V(0.02, 0.14, 0.02)]), 0.06, 0.012, rootMat, 14, 7));
     var fine = [];
     for (var k = 0; k < 26; k++) {
-      var a = k * 2.399 + R() * 0.3, y0 = BASE - 0.05 - R() * 0.55, reach = 0.35 + R() * 0.65, end = V(Math.cos(a) * reach, 0.02 + R() * 0.12, Math.sin(a) * reach * 0.8);
+      var a = k * 2.399 + R() * 0.3, y0 = BASE - 0.05 - R() * 0.55, reach = 0.2 + R() * 0.3, end = V(Math.cos(a) * reach, 0.16 + R() * 0.3, Math.sin(a) * reach * 0.8);
       var start = V(Math.cos(a) * 0.03, y0, Math.sin(a) * 0.03);
       var midP = V(Math.cos(a) * reach * 0.45, (y0 + end.y) * 0.55 + 0.05, Math.sin(a) * reach * 0.36).add(V((R() - 0.5) * 0.12, 0, (R() - 0.5) * 0.12));
       var rc = new T.CatmullRomCurve3([start, midP, end]);
       g.add(tube(rc, 0.02 - 0.008 * R(), 0.004, rootMat, 10, 4));
       for (var j = 0; j < 7; j++) {                                  // thin branches and hairs along the root
         var p = rc.getPointAt(0.25 + 0.7 * R()), d = V(R() - 0.5, -0.3 - R() * 0.5, R() - 0.5).normalize().multiplyScalar(0.06 + R() * 0.12);
-        fine.push(p.x, p.y, p.z, p.x + d.x, Math.max(0.01, p.y + d.y), p.z + d.z);
+        fine.push(p.x, p.y, p.z, p.x + d.x, Math.max(0.12, p.y + d.y), p.z + d.z);
       }
     }
     var fg = new T.BufferGeometry(); fg.setAttribute('position', new T.Float32BufferAttribute(fine, 3));
     g.add(new T.LineSegments(fg, new T.LineBasicMaterial({ color: 0xc9ab80, transparent: true, opacity: 0.9 })));
-    var shadow = P.blobShadow(1.3, 1.1, 0.45); shadow.position.y = 0.006; g.add(shadow);
+    /* ---- the pot (terracotta, a rolled rim) with dark soil just under the base of the stem; the roots are inside it ---- */
+    var potMat = M.std(0xb8653c, { roughness: 0.82, side: T.DoubleSide }), rimMat = M.std(0xc4714a, { roughness: 0.78 });
+    var pot = new T.Mesh(P.lathe([[0, 0.0], [0.5, 0.0], [0.54, 0.03], [0.66, 0.86], [0.64, 0.9], [0.6, 0.9], [0.49, 0.06], [0, 0.06]], 40), potMat);
+    pot.castShadow = true; pot.receiveShadow = true; g.add(pot);
+    var rim = new T.Mesh(P.lathe([[0.62, 0.84], [0.72, 0.86], [0.75, 0.92], [0.75, 1.04], [0.72, 1.08], [0.66, 1.08], [0.64, 1.0], [0.62, 0.9]], 40), rimMat);
+    rim.castShadow = true; g.add(rim);
+    var soilTex = (function () {
+      var c = document.createElement('canvas'); c.width = c.height = 256; var x = c.getContext('2d'), r = U.rng(5);
+      x.fillStyle = '#4a3121'; x.fillRect(0, 0, 256, 256);
+      for (var n = 0; n < 900; n++) { var v = r(); x.fillStyle = v < 0.4 ? 'rgba(30,18,10,0.55)' : v < 0.8 ? 'rgba(110,78,52,0.45)' : 'rgba(170,150,120,0.5)'; x.beginPath(); x.arc(r() * 256, r() * 256, 1 + r() * 3.2, 0, 6.283); x.fill(); }
+      var t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.userData.own = true; return t;
+    })();
+    var soil = new T.Mesh(new T.CircleGeometry(0.67, 40), M.std(0xffffff, { map: soilTex, roughness: 0.95 })); soil.rotation.x = -Math.PI / 2; soil.position.y = 0.99; soil.receiveShadow = true; g.add(soil);
+    var shadow = P.blobShadow(1.2, 1.1, 0.5); shadow.position.y = 0.006; g.add(shadow);
 
     /* ---- where the experiment's fruit hangs: a stalk from the stem on the right, the fruit's top at `anchor` ---- */
     var stalkFrom = stemAt(3.02), anchor = V(0.46, 2.84, 0.6);
@@ -160,7 +174,14 @@
     return {
       group: g, anchor: anchor,
       world: function (v) { g.updateMatrixWorld(true); return g.localToWorld(v.clone()); },
-      ripenOthers: function (k) { others.forEach(function (o, i) { if (i >= 3) o.mat.color.copy(o.start).lerp(new T.Color(0xf1b52c), 0.5 * k); }); Lab.loop.wake(); }
+      ripenOthers: function (k) {
+        var mid = new T.Color(0xf1b52c);                                // green → yellow-orange → red, like the followed fruit
+        others.forEach(function (o) {
+          if (o.ripe) o.mat.color.copy(k < 0.5 ? o.start.clone().lerp(mid, k / 0.5) : mid.clone().lerp(o.ripe, (k - 0.5) / 0.5));
+          else o.mat.color.copy(o.start);
+        });
+        Lab.loop.wake();
+      }
     };
   };
 })(window.Lab);

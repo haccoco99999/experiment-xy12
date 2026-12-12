@@ -65,8 +65,179 @@
     geo.computeVertexNormals(); return geo;
   }
 
+  /* ================= since 2026-12-12 (the user's request): the 3D model "Piglet" by grs (sketchfab.com/sgrosjean, CC-BY-4.0) =================
+     embedded in js/models/pig-data.js: the glTF node tree with 54 bones, one skinned mesh and a walk animation. The same model is used for the boar,
+     the sow and the piglet, with a different skin picture each (tools/anh-heo-glb.html): the boar reddish brown, the sow deep pink, the piglet pale pink
+     as in the model. In the file the snout points to -z and the feet stand on y = 0; here it is turned so the snout points to +x, and scaled by PIG_K.
+     The age changes the size and the head (the model is a piglet, so a grown pig gets a smaller head); 'lie' shrinks the upper leg bones so the legs
+     fold under the body. The old drawn pig below stays only in case the data file is missing.
+     Made cuter for children the same day (the user's request): the skins are soft and bright (boar caramel, sow candy pink, piglet powder pink),
+     the material has a velvet sheen and only faint bumps, and CUTE sets bigger eyes and ears, a smaller snout, a bigger head and shorter legs. */
+  var CUTE = { eyes: 1.5, ears: 1.15, snout: 0.86, legs: 0.82 };
+  /* The standing pose: the file's own rest pose has the feet at different heights, and any single moment of the walk has a leg in the air,
+     so the standing pose is the average of the whole walk (40 moments; the walk stays in place), which puts the four legs under the body.
+     It is lowered so the lowest hoof touches y = 0. */
+  var GLB = Lab.assets && Lab.assets.pigGlb, PIG_K = 0.32, PIG_X = -0.12;
+  var LIE_BONES = /^(arm_upper|leg_upper)/, pigImg = {}, pigWait = [], pigCache = {};
+  function pigLoaded() { return Object.keys(GLB.tex).every(function (k) { return !GLB.tex[k] || (pigImg[k] && pigImg[k].complete); }); }
+  if (GLB) Object.keys(GLB.tex).forEach(function (k) {
+    if (!GLB.tex[k]) return;
+    var im = new Image(); im.onload = function () { if (pigLoaded()) { var w = pigWait; pigWait = []; w.forEach(function (fn) { fn(); }); } }; im.src = GLB.tex[k]; pigImg[k] = im;
+  });
+  /* fn runs once the skin pictures are decoded (at once if they already are), so the tray pictures can be made again with the colours (exp8.js) */
+  Mo.pigReady = function (fn) { if (!GLB || pigLoaded()) fn(); else pigWait.push(fn); };
+  function bytes(s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  function pigGeo() {                                                // made once, shared by every pig
+    if (pigCache.geo) return pigCache.geo;
+    var G = GLB.geo, geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.BufferAttribute(new Float32Array(bytes(G.p).buffer), 3));
+    geo.setAttribute('normal', new T.BufferAttribute(new Float32Array(bytes(G.n).buffer), 3));
+    geo.setAttribute('uv', new T.BufferAttribute(new Float32Array(bytes(G.uv).buffer), 2));
+    geo.setAttribute('skinIndex', new T.BufferAttribute(bytes(G.j), 4));
+    geo.setAttribute('skinWeight', new T.BufferAttribute(new Float32Array(bytes(G.w).buffer), 4));
+    geo.setIndex(new T.BufferAttribute(new Uint16Array(bytes(G.i).buffer), 1));
+    return (pigCache.geo = geo);
+  }
+  function pigTex(k, color) {                                        // the skin (colour) or the bumps (normal) picture, shared
+    if (pigCache['t' + k]) return pigCache['t' + k];
+    var im = pigImg[k], tex = new T.Texture(im);
+    if (im.complete) tex.needsUpdate = true; else Mo.pigReady(function () { tex.needsUpdate = true; Lab.loop.wake(); });
+    tex.flipY = false; tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.anisotropy = 4; tex.userData = { shared: true };     // glTF pictures are not flipped
+    if (color) tex.colorSpace = T.SRGBColorSpace;
+    return (pigCache['t' + k] = tex);
+  }
+  function nodeName(i) { return T.PropertyBinding.sanitizeNodeName(GLB.nodes[i].n); }
+  function walkClip() {                                              // the model's walk, made once (rotation and position tracks)
+    if (pigCache.clip) return pigCache.clip;
+    var tracks = GLB.anim.tracks.map(function (tr) {
+      return tr.path === 'rotation' ? new T.QuaternionKeyframeTrack(nodeName(tr.node) + '.quaternion', tr.t, tr.v) : new T.VectorKeyframeTrack(nodeName(tr.node) + '.position', tr.t, tr.v);
+    });
+    return (pigCache.clip = new T.AnimationClip(GLB.anim.name, -1, tracks));
+  }
+  function buildPig(sex) {                                           // the node tree of the file under one group, with the skin bound to the bones
+    var look = GLB.tex[sex] ? sex : 'kitten', mat = new T.MeshPhysicalMaterial({ map: pigTex(look, true), roughness: 0.66, metalness: 0, sheen: 0.7, sheenRoughness: 0.6, sheenColor: new T.Color(0xfff0f3), side: T.DoubleSide });
+    if (GLB.tex.normal) { mat.normalMap = pigTex('normal', false); mat.normalScale.set(0.22, 0.22); }
+    var objs = GLB.nodes.map(function (n, i) {
+      var o = i === GLB.mesh ? new T.SkinnedMesh(pigGeo(), mat) : GLB.joints.indexOf(i) >= 0 ? new T.Bone() : new T.Group();
+      o.name = nodeName(i);
+      if (n.m) { o.matrix.fromArray(n.m); o.matrix.decompose(o.position, o.quaternion, o.scale); }
+      if (n.t) o.position.fromArray(n.t); if (n.r) o.quaternion.fromArray(n.r); if (n.s) o.scale.fromArray(n.s);
+      return o;
+    });
+    GLB.nodes.forEach(function (n, i) { (n.c || []).forEach(function (c) { objs[i].add(objs[c]); }); });
+    var top = new T.Group(); GLB.scene.forEach(function (k) { top.add(objs[k]); });
+    var ibm = new Float32Array(bytes(GLB.ibm).buffer), bones = GLB.joints.map(function (k) { return objs[k]; });
+    var inv = bones.map(function (b, k) { return new T.Matrix4().fromArray(ibm, k * 16); });
+    var mesh = objs[GLB.mesh]; top.updateMatrixWorld(true);
+    mesh.bind(new T.Skeleton(bones, inv), new T.Matrix4());          // the file's inverse bind matrices already lead from the bones to the vertices
+    mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
+    var byName = {}; objs.forEach(function (o) { byName[o.name] = o; });
+    sparkles(inv).forEach(function (sp) {                            // a small white light spot in each eye, carried by the head bone
+      var dot = new T.Mesh(new T.SphereGeometry(sp.r, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff })); dot.position.copy(sp.p); dot.userData.noPick = true;
+      bones[sp.k].add(dot);
+    });
+    return { top: top, mesh: mesh, mat: mat, bones: bones, byName: byName };
+  }
+  /* where the eye light spots go, in the head bone's own space (worked out once from the eyeball vertices): on the eyeball, towards the front,
+     the top and the outside of the head. The eyeball follows its eye bone only in part (weight about wE), so CUTE.eyes makes it grow about
+     the eye bone's origin by 1 + (CUTE.eyes - 1) * wE; the spot is put on that grown eyeball. */
+  function sparkles(inv) {
+    if (pigCache.sparkles) return pigCache.sparkles;
+    var G = GLB.geo, P = new Float32Array(bytes(G.p).buffer), J = bytes(G.j), W = new Float32Array(bytes(G.w).buffer), out = [];
+    var jHead = GLB.joints.findIndex(function (k) { return GLB.nodes[k].n === 'head_05'; }), hc = new T.Vector3(), hn = 0;
+    function centre(jk) {
+      var c = new T.Vector3(), n = 0, pts = [];
+      var ws = 0;
+      for (var i = 0; i < P.length / 3; i++) for (var q = 0; q < 4; q++) if (J[i * 4 + q] === jk && W[i * 4 + q] > 0.3) { var v = new T.Vector3(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); c.add(v); pts.push(v); ws += W[i * 4 + q]; n++; }
+      return { c: c.multiplyScalar(1 / Math.max(1, n)), pts: pts, w: ws / Math.max(1, n) };
+    }
+    var head = centre(jHead); hc.copy(head.c);
+    GLB.joints.forEach(function (k, jk) {
+      if (!/^eye\.[LR]_/.test(GLB.nodes[k].n)) return;
+      var e = centre(jk), r = 0; if (!e.pts.length) return; e.pts.forEach(function (v) { r = Math.max(r, v.distanceTo(e.c)); });
+      var dir = e.c.clone().sub(hc).setY(0).normalize().multiplyScalar(0.5).add(new T.Vector3(0, 0.3, -1)).normalize();      // the model looks to -z, up is +y
+      var grow = 1 + (CUTE.eyes - 1) * e.w, o = new T.Vector3().applyMatrix4(inv[jk].clone().invert());      // the eye bone's origin in model space
+      var c2 = o.clone().lerp(e.c, grow), spot = c2.addScaledVector(dir, r * grow * 0.7).applyMatrix4(inv[jHead]);
+      out.push({ k: jHead, p: spot, r: r * grow * 0.24 });
+    });
+    return (pigCache.sparkles = out);
+  }
+  /* how far the body sinks in the 'lie' pose (model units after PIG_K), measured once on a lying pig */
+  /* the lowest point of the skinned pig, in the pig group's units (measured on a pig that is not placed yet) */
+  function lowest(b) {
+    var v = new T.Vector3(), m = b.mesh, min = 1e9, pos = m.geometry.attributes.position;
+    var g = b.top; while (g.parent) g = g.parent; g.updateMatrixWorld(true); m.skeleton.update();
+    for (var i = 0; i < pos.count; i += 3) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); if (v.y < min) min = v.y; }
+    return min;
+  }
+  function standPose(b, mixer, action) {                            // the average of the walk, per bone (made once)
+    if (pigCache.stand) return pigCache.stand;
+    var N = 40, dur = action.getClip().duration, acc = b.bones.map(function () { return { p: new T.Vector3(), q: new T.Vector4(), q0: null }; });
+    action.play();
+    for (var k = 0; k < N; k++) {
+      mixer.setTime(dur * k / N);
+      b.bones.forEach(function (x, i) {
+        var a = acc[i], q = x.quaternion; a.p.add(x.position);
+        if (!a.q0) a.q0 = q.clone(); var sg = a.q0.dot(q) < 0 ? -1 : 1;     // keep every quaternion on the same side before adding
+        a.q.x += sg * q.x; a.q.y += sg * q.y; a.q.z += sg * q.z; a.q.w += sg * q.w;
+      });
+    }
+    action.stop();
+    return (pigCache.stand = acc.map(function (a) { a.q.normalize(); return { p: a.p.multiplyScalar(1 / N), q: new T.Quaternion(a.q.x, a.q.y, a.q.z, a.q.w) }; }));
+  }
+
+  function glbPig(o) {
+    var sex = o.sex || 'male', pose = o.pose || 'stand', ph = Math.random() * 6.28, g = new T.Group(); g.name = 'pig-' + sex;
+    var root = new T.Group(); g.add(root);
+    var holder = new T.Group(); holder.rotation.y = -Math.PI / 2; holder.scale.setScalar(PIG_K); holder.position.x = PIG_X; root.add(holder);
+    var b = buildPig(sex); holder.add(b.top);
+    var head = b.byName.head_05, tail = b.byName.tailbase_036, ears = [b.byName.earbaseL_06, b.byName.earbaseR_07].filter(Boolean);
+    [b.byName.eyeL_010, b.byName.eyeR_011].forEach(function (e) { if (e) e.scale.setScalar(CUTE.eyes); });
+    ears.forEach(function (e) { e.scale.setScalar(CUTE.ears); }); if (b.byName.snout_09) b.byName.snout_09.scale.setScalar(CUTE.snout);
+    var legBones = b.bones.filter(function (x) { return LIE_BONES.test(x.name); });
+    var mixer = new T.AnimationMixer(b.top), action = mixer.clipAction(walkClip()), walking = false, lastT = null, q = new T.Quaternion(), eu = new T.Euler();
+    var stand = standPose(b, mixer, action), bind = b.bones.map(function (x, i) { return { b: x, p: stand[i].p, q: stand[i].q }; });
+    function restPose() { bind.forEach(function (r) { r.b.position.copy(r.p); r.b.quaternion.copy(r.q); }); }
+    restPose();
+    var headQ = head ? head.quaternion.clone() : null, tailQ = tail ? tail.quaternion.clone() : null, earQ = ears.map(function (e) { return e.quaternion.clone(); });
+    function legs() { legBones.forEach(function (x) { x.scale.setScalar(pose === 'lie' ? 0.3 : CUTE.legs); }); }
+    var api = {
+      group: g, age: 12, mats: { body: b.mat, legs: b.mat, ears: b.mat, eyes: b.mat }, regions: { body: [b.mesh] },
+      setPose: function (p) { pose = p; if (p === 'lie') api.walk(false); legs(); api.setAge(api.age); },
+      setAge: function (a) {
+        api.age = a; var r = rowAt(a), S = r[1] * 1.04, hs = 0.94 + (r[2] - 1) / 0.38 * 0.2;       // the head: 1.14 of the model's for a newborn, 0.94 when grown (a big head looks young and friendly)
+        root.scale.setScalar(S); if (head) head.scale.setScalar(hs);
+        legs(); root.position.y = -(pose === 'lie' ? pigCache.lie : pigCache.feet) * S;
+        Lab.loop.wake();
+      },
+      /* the model's walk; it stops in the standing pose */
+      walk: function (on, speed) {
+        if (speed) action.timeScale = speed;
+        if (on === walking || (on && pose === 'lie')) return; walking = on;
+        if (on) { restPose(); action.reset().play(); } else { action.stop(); restPose(); }
+        Lab.loop.wake();
+      },
+      update: function (t) {
+        var dt = lastT == null ? 0 : Math.max(0, Math.min(0.1, t - lastT)); lastT = t;
+        if (walking) { mixer.update(dt); return; }
+        if (head) { eu.set(0.05 * Math.sin(t * 1.3 + ph), 0.12 * Math.sin(t * 0.6 + ph), 0); head.quaternion.copy(headQ).multiply(q.setFromEuler(eu)); }
+        if (tail) { eu.set(0, 0, Math.sin(t * 3.1 + ph) * 0.35); tail.quaternion.copy(tailQ).multiply(q.setFromEuler(eu)); }
+        var f = Math.pow(Math.max(0, Math.sin(t * 0.9 + ph * 2)), 24) * 0.3;
+        ears.forEach(function (e, j) { eu.set(j ? f : -f, 0, 0); e.quaternion.copy(earQ[j]).multiply(q.setFromEuler(eu)); });
+      },
+      highlight: function (name) { api.glow(!!name); },
+      /* a soft glow for "this one is chosen" */
+      glow: function (on) { b.mat.emissive.setHex(on ? 0xffe27a : 0x000000); b.mat.emissiveIntensity = on ? 0.3 : 0; Lab.loop.wake(); }
+    };
+    if (pigCache.lie == null) { var p0 = pose; pose = 'stand'; legs(); pigCache.feet = lowest(b); pose = 'lie'; legs(); pigCache.lie = lowest(b); pose = p0; }     // measured once, on the first pig, before it is placed
+    legs();
+    api.setAge(o.age == null ? 12 : o.age);
+    return api;
+  };
+
   Mo.pig = function (o) {
     o = o || {};
+    if (GLB) return glbPig(o);
     var sex = o.sex || 'male', pose = o.pose || 'stand', ph = Math.random() * 6.28, g = new T.Group(); g.name = 'pig-' + sex;
     var root = new T.Group(); g.add(root);
     function skin(extra) { return M.fur(0xffffff, Object.assign({ map: skinTex(sex), roughness: 0.78, sheen: 0.5, bumpMap: null, sheenColor: 0xffe4ea }, extra || {})); }

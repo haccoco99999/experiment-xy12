@@ -75,6 +75,12 @@
       magnifier: thumb(function () { return Mo.magnifier(); }, { yaw: 0.3, pitch: 0.3 })
     };
     UI.setTray(CARDS.map(function (id) { return { id: id, label: MD.tray[id], thumb: th[id] }; }), { onClick: function (item) { if (item.id === 'mouse') showInfo(); } });
+    var alive = true;                                                  // set to false by dispose()
+    Mo.ratReady(function () {                                          // the mouse's fur picture may still be loading when the tray is made: bake its picture again
+      if (!alive) return;
+      th.mouse = thumb(function () { return Mo.rat().group; }, { yaw: -0.75, pitch: 0.25 });
+      var img = document.querySelector('.card[data-id="mouse"] img'); if (img) img.src = th.mouse;
+    });
 
     /* ------------------------------------------------------------------ side panel */
     function topicButton(k) {
@@ -207,7 +213,7 @@
 
     X.refresh(); Lab.loop.wake();
     return {
-      dispose: function () { clearInterval(hintTimer); Lab.stage.onPick(null); X.stopFx(); Lab.stage.afterRender = null; if (back.parentNode) back.parentNode.removeChild(back); },
+      dispose: function () { alive = false; clearInterval(hintTimer); Lab.stage.onPick(null); X.stopFx(); Lab.stage.afterRender = null; if (back.parentNode) back.parentNode.removeChild(back); },
       api: { state: function () { return state; }, X: X, drop: handleDrop, busy: function () { return X.busy; } }
     };
   }
