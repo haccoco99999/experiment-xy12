@@ -43,6 +43,13 @@ A good answer lists all five rules (including the 90% usage rule and Vietnamese 
 
 ## Log (newest first)
 
+### 2026-12-13, Claude: TN5 bấm vào hoa là bông hoa hiện luôn trên bàn, bỏ thao tác kéo hoa
+
+- Người dùng yêu cầu. exp5.js: bấm .flower-hotspot, phóng to xong thì gọi applyTool(state, 'place') và placeFlower(true) (hoa lớn lên tại chỗ 0,5 s). Khay không còn thẻ "flower" khi có ảnh mở đầu. Luật trong js/logic/exp5.js giữ nguyên, nên tests/shots.js vẫn dùng api.drop('flower', 'bench').
+- remove() của intro nay xóa cả hẹn giờ, nên bấm làm lại giữa lúc phóng to không đặt hoa vào thí nghiệm mới.
+- Kiểm tra: 133/133 test, RESET OK. Chạy thật bằng chuột từ trang chủ: bấm hoa, làm lại giữa lúc phóng to, làm lại sau khi bấm, sang TN2 rồi quay lại, đổi cỡ cửa sổ, đều không lỗi.
+- Về lỗi cây không hiện (bản 2bb8814): đã chạy lại bản đó từ trang chủ, cửa sổ 1506 x 635, cây vẫn hiện. Nguyên nhân ghi ở mục dưới vẫn chỉ là phỏng đoán.
+
 ### 2026-12-12 (tối), Claude: TN5 sửa lỗi cây cà chua mở đầu không hiện trên trang GitHub
 
 - Người dùng mở link GitHub Pages từ trang chủ: chỉ thấy dòng nhắc, không thấy cây và chậu. Lý do có thể nhất: vị trí chậu chỉ tính một lần lúc dựng thí nghiệm, khi khung 3D chưa có kích thước, nên chậu bị đặt ra ngoài màn hình. Mở thẳng #exp5 thì không bị.

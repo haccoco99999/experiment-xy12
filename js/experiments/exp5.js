@@ -65,7 +65,9 @@
       lens: thumb(function () { return Mo.magnifier(); }, { yaw: 0.3, pitch: 0.3 }),
       stick: Lab.assets.exp5.bee                                      // the bee photo (it replaces the pollen stick of the md, see exp5-pollen.js)
     };
-    UI.setTray(CARDS.map(function (id) { return { id: id, label: id === 'stick' ? APP.bee : MD.tray[id], thumb: th[id] }; }), { onClick: function (item) { if (item.id === 'flower' && !state.placed) return; } });
+    /* with the opening picture the flower comes onto the table by itself, so it has no card in the tray (asked 2026-12-12) */
+    var opening = !!(Lab.assets.exp5 && Lab.assets.exp5.plant);
+    UI.setTray(CARDS.filter(function (id) { return id !== 'flower' || !opening; }).map(function (id) { return { id: id, label: id === 'stick' ? APP.bee : MD.tray[id], thumb: th[id] }; }), { onClick: function (item) { if (item.id === 'flower' && !state.placed) return; } });
 
     /* ------------------------------------------------------------------ side panel */
     var el = U.el;
@@ -95,7 +97,7 @@
       else if (state.finished) {                                             // the cut fruit and the magnifier first; the results when the student is ready
         stack.appendChild(el('div', { class: 'panel-card task-card' }, el('p', { class: 'task-text', text: MD.right.manySeeds }), X.busy ? null : button(APP.seeResults, 'btn-orange', function () { X.finale.begin(); })));
       } else {
-        if (!state.placed) stack.appendChild(el('div', { class: 'panel-card task-card' }, el('p', { class: 'task-text', text: APP.dragFlower })));
+        if (!state.placed) stack.appendChild(el('div', { class: 'panel-card task-card' }, el('p', { class: 'task-text', text: opening ? APP.introHint : APP.dragFlower })));
         else if (!state.cut) {
           var canOpen = L.canOpenStructure(state);
           stack.appendChild(el('div', { class: 'panel-card task-card' }, el('p', { class: 'task-text', text: canOpen ? APP.lensHint : APP.dragLens }),
@@ -145,7 +147,7 @@
       }
       L.applyTool(state, r.action);
       Lab.audio.play('pop');
-      if (r.action === 'place') placeFlower();
+      if (r.action === 'place') placeFlower(false);
       else if (r.action === 'lens') showLens();
       else if (r.action === 'collect') X.pollen.collect();
       else if (r.action === 'pollinate') X.pollen.pollinate();
@@ -155,11 +157,12 @@
     X.handleDrop = handleDrop;
 
     /* ------------------------------------------------------------------ placing the flower (md section 6) */
-    function placeFlower() {
+    /* direct: the flower grows in its place (after the click on the opening picture); otherwise it drops onto the table */
+    function placeFlower(direct) {
       var fl = X.flower = Mo.tomatoFlower();
-      fl.group.position.set(POS.x, 4.6, POS.z); fl.group.userData.pick = 'flower'; scene.add(fl.group);
+      fl.group.position.set(POS.x, direct ? 0 : 4.6, POS.z); if (direct) fl.group.scale.setScalar(0.4); fl.group.userData.pick = 'flower'; scene.add(fl.group);
       X.busy++;
-      Lab.tween.to(fl.group.position, { y: 0 }, 0.9, { ease: 'outBounce' }).promise.then(function () {
+      (direct ? Lab.tween.to(fl.group.scale, { x: 1, y: 1, z: 1 }, 0.5, { ease: 'outCubic' }) : Lab.tween.to(fl.group.position, { y: 0 }, 0.9, { ease: 'outBounce' })).promise.then(function () {
         X.busy--; X.mode = 'flower'; X.shot('flower', 900);
         Lab.fx.ringPulse(scene, new T.Vector3(POS.x, 0, POS.z), 0x4caf50, 2.2); Lab.fx.sparkles(scene, new T.Vector3(POS.x, Y0 + 0.8, POS.z), 0xffe066, 10);
         Lab.audio.play('ok'); X.toast(APP.placed, { type: 'ok', ms: 5200 }); X.refresh();
@@ -203,7 +206,7 @@
     /* ------------------------------------------------------------------ the opening picture (asked 2026-12-12, before the md steps)
        The user's drawing of a flowering tomato plant (cut out of its paper) stands in a small clay pot in the middle of the lab table,
        where the flower will be placed. The tray and the panel wait. A clear button over the flowers glows softly; clicking it zooms smoothly
-       into the flowers (1.2 s, css .exp-intro.zoom), then the plant fades and the experiment is ready, unchanged. The button's place is set
+       into the flowers (1.2 s, css .exp-intro.zoom), then the plant fades and the 3D flower is already on the table: no dragging. The button's place is set
        in css/app.css (.flower-hotspot: left, top, width, height in % of the picture), so it can be moved if it does not sit on the flowers. */
     function intro() {
       var lab = document.getElementById('lab');
@@ -227,7 +230,7 @@
         el('div', { class: 'intro-plantbox' }, el('img', { class: 'intro-plant', src: Lab.assets.exp5.plant, alt: APP.introAlt, attrs: { draggable: 'false' } }), spot), potFront);
       var stand = el('div', { class: 'intro-stand' }, el('div', { class: 'intro-shadow' }), zoom);
       var hint = el('p', { class: 'intro-hint', text: APP.introHint }), box = el('div', { class: 'exp-intro' }, stand, hint);
-      var raf = 0;
+      var raf = 0, timer = 0;
       function place() {                                         // the pot stands on the front half of the table, in the middle
         var p = Lab.stage.project(new T.Vector3(POS.x, 0, POS.z + 1.2));
         if (isFinite(p.x) && isFinite(p.y) && p.y > 0) {
@@ -241,13 +244,17 @@
         if (box.classList.contains('zoom')) return;
         cancelAnimationFrame(raf);                               // hold the plant still while it zooms
         X.touch(); Lab.audio.play('click'); box.classList.add('zoom');
-        setTimeout(function () { box.classList.add('gone'); lab.classList.remove('intro-on'); setTimeout(function () { cancelAnimationFrame(raf); box.remove(); }, 450); }, 1250);
+        timer = setTimeout(function () {
+          box.classList.add('gone'); lab.classList.remove('intro-on');
+          L.applyTool(state, 'place'); placeFlower(true); X.refresh();
+          timer = setTimeout(function () { box.remove(); }, 450);
+        }, 1250);
       });
       place(); follow();
       lab.classList.add('intro-on'); document.getElementById('hud').appendChild(box);
-      return { remove: function () { cancelAnimationFrame(raf); lab.classList.remove('intro-on'); box.remove(); } };
+      return { remove: function () { cancelAnimationFrame(raf); clearTimeout(timer); lab.classList.remove('intro-on'); box.remove(); } };
     }
-    if (!Lab.noIntro && Lab.assets.exp5 && Lab.assets.exp5.plant) X.intro = intro();
+    if (!Lab.noIntro && opening) X.intro = intro();
 
     X.refresh(); Lab.loop.wake();
     return {
