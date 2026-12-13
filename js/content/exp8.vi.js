@@ -40,6 +40,7 @@
         spermInfo: 'Heo đực tạo ra tinh trùng.',
         eggInfo: 'Heo cái tạo ra trứng.',
         fertilized: 'Thụ tinh đã xảy ra.',
+        zygote: 'Sau khi thụ tinh, hợp tử được hình thành. Hợp tử chỉ là một tế bào.',
         kittenBorn: 'Khoảng Ngày 114, heo mẹ sinh heo con.',
         kittenLens: 'Heo con mới sinh phụ thuộc hoàn toàn vào mẹ, cần bú sữa non để tăng sức đề kháng.',
         fetusPart: '',
@@ -47,23 +48,25 @@
         compareAll: '',
         adultAll: 'Heo con tiếp tục lớn lên, cơ thể và cơ quan sinh dục phát triển, rồi trở thành heo trưởng thành có khả năng sinh sản.'
       },
-      marks: { embryo: ['Ngày 0', 'Ngày 21', 'Ngày 28', 'Ngày 35'], fetus: ['Ngày 45', 'Ngày 70', 'Ngày 90', 'Ngày 110'] },
+      /* since 2026-12-13 the marks and names follow the user's drawing (assets/thi-nghiem-8/phoi-thai-heo.png); "Ngày 1" is the zygote phase */
+      zygoteDay: 'Ngày 1',
+      marks: { embryo: ['Ngày 2–4', 'Ngày 5–7', 'Ngày 12–14', 'Ngày 18–21', 'Tuần 4–5'], fetus: ['Tuần 8–10', 'Khoảng 3 tháng', 'Tuần 12–16'] },
       markInfo: {
         embryo: [
-          { msg: 'Hợp tử còn rất nhỏ và đang phân chia.', lines: [] },
-          { msg: 'Đến Ngày 21, phôi tiếp tục phát triển và làm tổ trong tử cung.', lines: ['Phôi bám vào niêm mạc tử cung.'] },
-          { msg: 'Đến Ngày 28, phôi tiếp tục phát triển trong tử cung.', lines: [] },
-          { msg: 'Đến khoảng Ngày 35, phôi đã phát triển rõ hơn.', lines: ['Hợp tử đã phát triển thành phôi lớn dần.'] }
+          { name: 'PHÔI PHÂN CẮT', msg: 'Hợp tử phân chia thành nhiều tế bào.', lines: [] },
+          { name: 'PHÔI NANG', msg: 'Phôi có một khoang rỗng và một cụm tế bào sẽ lớn thành heo con.', lines: [] },
+          { name: 'PHÔI LÀM TỔ', msg: 'Phôi bám vào thành tử cung của heo mẹ.', lines: [] },
+          { name: 'PHÔI CÓ HÌNH DẠNG', msg: 'Phôi dài ra và cong lại, đã thấy đầu và đuôi. Tim bắt đầu đập.', lines: [] },
+          { name: 'PHÔI PHÁT TRIỂN', msg: 'Đầu to, mắt rõ hơn, các chân đang hình thành.', lines: [] }
         ],
         fetus: [
-          { msg: 'Thai còn nhỏ, hình dáng heo con bắt đầu rõ hơn.', lines: ['Giai đoạn giữa thai kỳ: Ngày 36–85.'] },
-          { msg: 'Heo con trong bụng mẹ tiếp tục lớn lên.', lines: ['Giai đoạn giữa thai kỳ.'] },
-          { msg: 'Trong giai đoạn cuối thai kỳ (Ngày 86–114), heo con lớn nhanh.', lines: [] },
-          { msg: 'Đến Ngày 110, hình dáng heo con đã rõ hơn và gần đến ngày sinh.', lines: ['Khoảng Ngày 114, heo mẹ sinh heo con.'] }
+          { name: 'THAI NHỎ', msg: 'Thai đã có hình dáng heo con, có mõm, tai và bốn chân.', lines: [] },
+          { name: 'THAI HEO', msg: 'Thai nằm trong túi ối và nhận chất dinh dưỡng từ heo mẹ qua dây rốn.', lines: [] },
+          { name: 'THAI LỚN DẦN', msg: 'Thai lớn nhanh và cuộn mình trong bụng heo mẹ, sắp đến ngày sinh.', lines: [] }
         ],
         growth: [
           { msg: 'Heo con một tuần tuổi bú mẹ là chủ yếu và vận động còn vụng về.', lines: ['Cơ thể bắt đầu lớn lên.', 'Vận động còn chưa vững.'] },
-          { msg: 'Heo con hai tuần tuổi mở mắt rõ hơn và đi lại vững hơn.', lines: ['Bắt đầu tò mò với môi trường xung quanh.', 'Vẫn bú sữa mẹ.'] },
+          { msg: 'Heo con hai tuần tuổi nhanh nhẹn hơn và đi lại vững hơn.', lines: ['Bắt đầu tò mò với môi trường xung quanh.', 'Vẫn bú sữa mẹ.'] },
           { msg: 'Khoảng một tháng tuổi, heo con bắt đầu tập ăn thức ăn khác ngoài sữa mẹ.', lines: ['Cơ thể lớn rõ rệt.', 'Tiếp tục bú mẹ và tập ăn.'] },
           { msg: 'Khoảng hai tháng tuổi, heo con có thể cai sữa và tự ăn.', lines: ['Vận động linh hoạt hơn.', 'Ít phụ thuộc vào heo mẹ.'] }
         ],
@@ -73,7 +76,7 @@
           { msg: 'Khoảng một năm tuổi, heo đạt mức trưởng thành sinh dục và thể chất.', lines: ['Heo đực tạo tinh trùng.', 'Heo cái có thể mang thai.'] }
         ]
       },
-      newborn: ['kích thước nhỏ', 'thân ướt, da còn mỏng', 'mắt chưa mở hoàn toàn', 'tai nhỏ', 'chân còn yếu', 'vận động còn yếu', 'phụ thuộc vào heo mẹ', 'cần bú sữa non'],
+      newborn: ['kích thước nhỏ', 'thân ướt, da còn mỏng', 'mắt đã mở', 'tai nhỏ', 'chân còn yếu', 'vận động còn yếu', 'phụ thuộc vào heo mẹ', 'cần bú sữa non'],
       sort: {
         title: 'SẮP XẾP QUÁ TRÌNH SINH SẢN VÀ PHÁT TRIỂN CỦA HEO',
         cards: ['TINH TRÙNG + TRỨNG', 'THỤ TINH', 'HỢP TỬ', 'PHÔI', 'THAI', 'HEO CON', 'HEO CON LỚN DẦN', 'HEO TRƯỞNG THÀNH'],
@@ -213,8 +216,6 @@
       zygoteClickTask: 'Hãy nhấp vào hợp tử.',
       markTask: 'Hãy nhấp mốc tiếp theo trên thanh thời gian.',
       fetusLensTask: 'Hãy dùng kính phóng đại để quan sát heo con trong bụng mẹ.',
-      lensEmbryoEarly: 'Hãy theo dõi đến Ngày 35 rồi dùng kính để quan sát phôi.',
-      lensFetusEarly: 'Hãy theo dõi đến Ngày 110 rồi dùng kính để quan sát thai.',
       kittenFirst: 'Hãy nhấp vào heo con trước, rồi dùng kính.',
       lensOn: 'Kính phóng đại đang cho em nhìn gần hơn. Nhấp vào kính để cất đi.',
       next: '▶ TIẾP TỤC',

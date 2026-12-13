@@ -74,10 +74,10 @@ test('zygote (2026-12-09, no magnifier): it is ready as soon as fertilization ha
 
 test('timeline: a mark opens after the one before it was seen; a locked mark gives the md sentence', () => {
   const s = embryo();
-  assert.deepStrictEqual(L.markStates(s, 'embryo'), ['open', 'locked', 'locked', 'locked']);
+  assert.deepStrictEqual(L.markStates(s, 'embryo'), ['open', 'locked', 'locked', 'locked', 'locked']);
   assert.deepStrictEqual(L.decideMark(s, 'embryo', 2), { ok: false, msg: 'markLocked' });
   assert.strictEqual(L.decideMark(s, 'embryo', 0).ok, true); L.applyMark(s, 'embryo', 0);
-  assert.deepStrictEqual(L.markStates(s, 'embryo'), ['done', 'open', 'locked', 'locked']); assert.strictEqual(L.maxOpenMark(s, 'embryo'), 1);
+  assert.deepStrictEqual(L.markStates(s, 'embryo'), ['done', 'open', 'locked', 'locked', 'locked']); assert.strictEqual(L.maxOpenMark(s, 'embryo'), 1);
   assert.deepStrictEqual(L.decideMark(s, 'embryo', 3), { ok: false, msg: 'markLocked' });
   assert.strictEqual(L.decideMark(s, 'embryo', 1).again, false); L.applyMark(s, 'embryo', 1);
   assert.strictEqual(L.decideMark(s, 'embryo', 0).again, true);                        // seen marks can be visited again
@@ -156,15 +156,15 @@ test('the pig scenario uses the requested pregnancy, newborn, growth, and maturi
   assert.ok(/HEO/.test(MD.title));
   assert.strictEqual(MD.steps.length, 9); assert.strictEqual(MD.stageTitles.length, 9); assert.strictEqual(MD.sort.cards.length, L.CARDS);
   Object.keys(L.TL).forEach((tl) => { assert.strictEqual(MD.marks[tl].length, L.TL[tl], tl + ' labels'); assert.strictEqual(MD.markInfo[tl].length, L.TL[tl], tl + ' texts'); });
-  assert.deepStrictEqual(MD.marks.embryo, ['Ngày 0', 'Ngày 21', 'Ngày 28', 'Ngày 35']);
-  assert.deepStrictEqual(MD.marks.fetus, ['Ngày 45', 'Ngày 70', 'Ngày 90', 'Ngày 110']);
-  assert.ok(MD.newborn.includes('mắt chưa mở hoàn toàn'), 'newborn eyes are not fully open');
+  assert.deepStrictEqual(MD.marks.embryo, ['Ngày 2–4', 'Ngày 5–7', 'Ngày 12–14', 'Ngày 18–21', 'Tuần 4–5']);
+  assert.deepStrictEqual(MD.marks.fetus, ['Tuần 8–10', 'Khoảng 3 tháng', 'Tuần 12–16']);
+  assert.ok(MD.newborn.includes('mắt đã mở'), 'a piglet is born with open eyes');
+  ['embryo', 'fetus'].forEach((tl) => MD.markInfo[tl].forEach((m) => assert.ok(m.name, 'every picture of the drawing has its name')));
   assert.ok(MD.finish.conclusion.includes('114 ngày'));
   assert.ok(MD.right.maleId.includes('tinh trùng'));
   assert.ok(MD.right.femaleId.includes('trứng'));
   assert.strictEqual(MD.right.fertilized, 'Thụ tinh đã xảy ra.');
-  assert.ok(MD.markInfo.fetus[0].lines.some((line) => line.includes('36–85')));
-  assert.ok(MD.markInfo.fetus[2].msg.includes('86–114'));
+  assert.ok(MD.right.kittenBorn.includes('114'));
   assert.ok(MD.markInfo.growth[1].msg.includes('hai tuần'));
   assert.ok(MD.markInfo.adult[1].msg.includes('sáu tháng'));
   assert.ok(MD.markInfo.adult[2].msg.includes('một năm'));

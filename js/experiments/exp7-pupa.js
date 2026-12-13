@@ -38,10 +38,10 @@
     /* 2. the butterfly pushes out of the split, head first, its wings small, wet and folded; it climbs onto the side of the empty case and holds on.
        It is smaller than its parents (2026-12-09) and has green wings, a colour of its own (2026-12-12, the user's request). */
     var CLOSED = 1.6;
-    var b = X.newButterfly('male', { scale: 0.62, look: 'young' }), g = b.group, inside = V(hang.x, hang.y - 0.4, hang.z), out = V(hang.x + 0.02, hang.y - 0.74, hang.z + 0.04), spot = V(hang.x + 0.16, hang.y - 0.62, hang.z + 0.17);
-    g.rotation.set(0, Math.PI / 2 + 0.75, Math.PI / 2); g.position.copy(inside); b.mode = 'hold'; b.hold = CLOSED; b.setWingSize(0.2); g.scale.setScalar(0.45);
+    var b = X.newButterfly('male', { scale: X.YOUNG, look: 'young' }), g = b.group, inside = V(hang.x, hang.y - 0.4, hang.z), out = V(hang.x + 0.02, hang.y - 0.74, hang.z + 0.04), spot = V(hang.x + 0.13, hang.y - 0.6, hang.z + 0.14);
+    g.rotation.set(0, Math.PI / 2 + 0.75, Math.PI / 2); g.position.copy(inside); b.mode = 'hold'; b.hold = CLOSED; b.setWingSize(0.2); g.scale.setScalar(X.YOUNG * 0.73);
     stepTag.el.textContent = APP.emergeOut;
-    await Lab.tween.value(2.6, function (k) { g.position.lerpVectors(inside, out, k); g.scale.setScalar(0.45 + 0.17 * k); b.setWingSize(0.2 + 0.08 * k); g.rotation.x = 0.12 * Math.sin(k * 18) * (1 - k); }, { ease: 'inOutSine' }).promise;
+    await Lab.tween.value(2.6, function (k) { g.position.lerpVectors(inside, out, k); g.scale.setScalar(X.YOUNG * (0.73 + 0.27 * k)); b.setWingSize(0.2 + 0.08 * k); g.rotation.x = 0.12 * Math.sin(k * 18) * (1 - k); }, { ease: 'inOutSine' }).promise;
     g.rotation.x = 0;
     await Lab.tween.to(g.position, { x: spot.x, y: spot.y, z: spot.z }, 1.4, { ease: 'inOutCubic' }).promise;   // its legs now hold the side of the empty case
     /* 3. it pumps its wings full: they grow to full size, still folded together over its back */
@@ -55,7 +55,7 @@
     X.toast(MD.right.adult, { type: 'ok', ms: 8000 }); Lab.audio.play('step'); Lab.fx.sparkles(X.scene, g.position.clone(), 0xffe066, 14);
     await X.wait(2.2);
     L.applyAdult(state); b.mode = 'fly';
-    var fl = X.spot.flower, sip = fl.clone().add(V(0.05, 0.1 + Mo.BUTTERFLY_FEET * 0.62, 0.1));                                                                                       // it flies to the flower and drinks nectar (scenario file 2.10)
+    var fl = X.spot.flower, sip = fl.clone().add(V(0.05, 0.1 + Mo.BUTTERFLY_FEET * X.YOUNG, 0.1));                                                                                       // it flies to the flower and drinks nectar (scenario file 2.10)
     X.shot({ cx: 0.2, cy: 2.6, cz: X.PZ + 0.2, w: 5.4, h: 3.4, pitch: 0.2, fov: 34 }, 1400);
     await X.fly(b, [g.position.clone(), g.position.clone().add(V(-1.0, 0.7, 0.8)), sip.clone().add(V(0.6, 0.6, 0.5)), sip], 3.4, 'perch');
     g.rotation.set(0, 0.4, 0); b.mode = 'tremble';

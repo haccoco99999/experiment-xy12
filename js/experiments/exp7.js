@@ -30,14 +30,15 @@
     var hp = Mo.hostPlant(); hp.group.position.set(0, 0, PZ); scene.add(hp.group);
     var X = {
       T: T, U: U, UI: UI, L: L, Mo: Mo, MD: MD, APP: APP, scene: scene, env: env, state: state, PZ: PZ, SHOTS: SHOTS, V: V, plant: hp,
-      bf: [], busy: 0, growing: false, mode: 'garden', drops: {}, panelHooks: [], targets: {}, ticks: [], lensHooks: {}, disposers: [], lastAction: performance.now(), note: null, lensTag: null
+      BF: 0.8, YOUNG: 0.5, bf: [], busy: 0,   /* BF, YOUNG: the size of the two grown butterflies and of the new one (smaller since 2026-12-13, the user's request; they were 1 and 0.62) */
+      growing: false, mode: 'garden', drops: {}, panelHooks: [], targets: {}, ticks: [], lensHooks: {}, disposers: [], lastAction: performance.now(), note: null, lensTag: null
     };
     var timed = [], hintTimer = null;
     X.spot = {                                                       // places in the garden (world coordinates)
       /* a point on the perch branch (its centre line) and the place for a butterfly there: its feet (Mo.BUTTERFLY_FEET below its centre) on top of the branch,
          whose radius goes from 0.07 at the stem to 0.03 at the tip */
       branch: function (u) { return hp.branchAt(u).add(V(0, 0, PZ)); },
-      perch: function (u, scale) { return hp.branchAt(u).add(V(0, Mo.BUTTERFLY_FEET * (scale || 1) + 0.07 - 0.04 * u, PZ)); },
+      perch: function (u, scale) { return hp.branchAt(u).add(V(0, Mo.BUTTERFLY_FEET * (scale || X.BF) + 0.07 - 0.04 * u, PZ)); },
       /* the u on the perch branch whose point is nearest to world x */
       uAtX: function (x) { var best = 0, d = 1e9; for (var i = 0; i <= 100; i++) { var dd = Math.abs(hp.branchAt(i / 100).x - x); if (dd < d) { d = dd; best = i / 100; } } return best; },
       hang: function (u) { return hp.branchAt(u).add(V(0, -0.03, PZ)); },
@@ -75,7 +76,7 @@
       var g = b.group, d = ((yaw - g.rotation.y + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
       return Lab.tween.to(g.rotation, { y: g.rotation.y + d }, secs || 0.5, { ease: 'inOutCubic' }).promise;
     };
-    X.newButterfly = function (sex, o) { var b = Mo.butterfly(sex, o); b.group.rotation.order = 'YXZ'; scene.add(b.group); X.bf.push(b); return b; };
+    X.newButterfly = function (sex, o) { var b = Mo.butterfly(sex, Object.assign({ scale: X.BF }, o)); b.group.rotation.order = 'YXZ'; scene.add(b.group); X.bf.push(b); return b; };
     X.button = function (text, cls, fn, locked) {
       return el('button', { class: 'btn ' + (cls || 'btn-orange') + ' panel-btn' + (locked ? ' locked' : ''), text: text, attrs: locked ? { title: MD.msg.locked } : {},
         on: { click: function () { X.touch(); if (locked) { X.toast(MD.msg.locked, { type: 'warn' }); Lab.audio.play('wrong'); } else fn(); } } });

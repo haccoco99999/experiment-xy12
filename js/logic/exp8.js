@@ -1,6 +1,6 @@
 /* Experiment 8 – pure logic (no 3D, no DOM): reproduction and life cycle of the pig, based on the cat md.
  Strictly in order: place the male and the female → start → identify them → sperm and egg (observe, drag to the right pig) → fertilization (drag one sperm to the egg)
- → zygote → embryo (day 0–35) → fetus (day 45–110) → the piglet is born → it grows (1 week/2 weeks/1 month/2 months) → it becomes an adult (2 months/6 months/1 year) → sort 8 cards.
+ → zygote → embryo (day 2 to week 5) → fetus (week 8 to 16) → the piglet is born → it grows (1 week/2 weeks/1 month/2 months) → it becomes an adult (2 months/6 months/1 year) → sort 8 cards.
  Since 2026-12-09 (the user's request) there is no magnifier, and everything from the zygote to the adult pig runs by itself: the program visits the timeline marks
  one after another and marks the birth; a phase ends when its marks have all been seen (or the piglet is born).
    `phase` says where the student is; each phase ends when `phaseDone`, and `advance` moves on. Runs in the browser and in Node (tests). */
@@ -12,7 +12,7 @@
   'use strict';
 
   var PH = { place: 0, identify: 1, cells: 2, fertilize: 3, zygote: 4, embryo: 5, fetus: 6, kitten: 7, growth: 8, adult: 9, sort: 10, done: 11 };
-  var TL = { embryo: 4, fetus: 4, growth: 4, adult: 3 };                // marks on each timeline
+  var TL = { embryo: 5, fetus: 3, growth: 4, adult: 3 };                // marks on each timeline
   var TL_PHASE = { embryo: PH.embryo, fetus: PH.fetus, growth: PH.growth, adult: PH.adult };
   var CARDS = 8;                                                         // sorting cards: card i belongs to slot i (md 22.3)
 

@@ -23,7 +23,7 @@
     X.busy++; X.shot({ cx: 0, cy: 1.5, cz: 0, w: 16, h: 9, pitch: 0.05, fov: 34 }, 2800);
     X.wait(1.3).then(function () {
       return X.fade(function () {
-        [X.fetus && X.fetus.group, X.embryo && X.embryo.group, X.zygote() && X.zygote().group].forEach(function (o) { if (o) X.dispose(o); });
+        X.grow.end(); if (X.zygote()) X.dispose(X.zygote().group);
         X.setSet('garden'); X.shot('yard', 0);
         kit = Mo.pig({ sex: 'kitten', age: 0, pose: 'lie' }); kit.group.position.copy(BASE); kit.group.rotation.y = -1.0; 
         kit.group.scale.setScalar(0.001); X.scene.add(kit.group);

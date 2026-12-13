@@ -10,7 +10,9 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const files = {
   exp7: { sperm: ['thi-nghiem-7', 'tinh-trung-buom.webp', 'bflySperm'], egg: ['thi-nghiem-7', 'trung-buom.webp', 'bflyEgg'] },
-  exp8: { sperm: ['thi-nghiem-8', 'tinh-trung-heo.webp', 'pigSperm'], egg: ['thi-nghiem-8', 'trung-heo.webp', 'pigEgg'] }
+  exp8: { sperm: ['thi-nghiem-8', 'tinh-trung-heo.webp', 'pigSperm'], egg: ['thi-nghiem-8', 'trung-heo.webp', 'pigEgg'],
+    /* the growing embryo and fetus (tools/anh-tn8-phoi-thai.html, 2026-12-13): nine pictures in the order of the drawing, and the blurred tissue behind them */
+    ...Object.fromEntries(['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'g9', 'womb'].map((k) => [k, ['thi-nghiem-8', 'phoi-thai-' + k + '.webp', k]])) }
 };
 const path = (f) => join(root, 'assets', f[0], f[1]);
 if (process.argv[2]) {

@@ -56,7 +56,7 @@
      abdomens joined, the wings closed over their backs (the female's a little more open, so the wings do not cut through each other). A heart between them. ---------------- */
   async function mate() {
     X.busy++; X.touch(); L.applyMating(state); X.refresh();
-    var gap = -male.tail - female.tail - 0.01, target = X.spot.perch(X.spot.uAtX(female.group.position.x - gap));
+    var gap = (-male.tail - female.tail) * X.BF - 0.01, target = X.spot.perch(X.spot.uAtX(female.group.position.x - gap));
     target.x = female.group.position.x - gap;
     await X.fly(male, [male.group.position.clone(), target.clone().add(V(-0.3, 0.35, 0.2)), target], 1.1, 'perch');
     await Promise.all([X.turn(male, Math.PI, 0.5), X.turn(female, 0, 0.5)]);
@@ -138,7 +138,7 @@
   /* ---------------- egg laying (md 10–11): the female flies under the leaf, her wings tremble, a cluster of eggs appears, she flies away ---------------- */
   async function layEggs() {
     X.busy++; UI.setCard('female', { ghost: true }); tags.pair.setVisible(false); X.touch();
-    var b = female, from = b.group.position.clone(), egg = X.spot.egg, under = V(egg.x - b.tail - 0.04, egg.y - Mo.BUTTERFLY_FEET - 0.02, egg.z + 0.02);   // upside down under the leaf: feet on it, abdomen tip at the eggs
+    var b = female, from = b.group.position.clone(), egg = X.spot.egg, under = V(egg.x - b.tail * X.BF - 0.04, egg.y - Mo.BUTTERFLY_FEET * X.BF - 0.02, egg.z + 0.02);   // upside down under the leaf: feet on it, abdomen tip at the eggs
     X.shot('under', 1300); X.toast(MD.right.layStart, { type: 'info', ms: 5600 });
     await X.fly(b, [from, from.clone().lerp(under, 0.5).add(V(0.5, 0.4, 1.0)), under.clone().add(V(0.4, -0.15, 1.0)), under], 2.6, 'tremble');
     b.mode = 'hold'; b.hold = 1.3; await Lab.tween.to(b.group.rotation, { x: Math.PI, y: 0, z: 0 }, 0.6, { ease: 'inOutCubic' }).promise;

@@ -1,46 +1,38 @@
-/* Experiment 8: the zygote develops into an embryo (day 0–35), then a fetus (day 45–110, near birth).
-   Since 2026-12-09 (the user's request) this runs by itself with no long explanations: the picture changes and the day marks play one after another,
-   each with only its day as a caption; near birth the fetus has its tail tucked against the body. Then the birth starts (exp8-born.js). */
+/* Experiment 8: the zygote (day 1) divides, becomes an embryo (day 2 to week 5), then a fetus (week 8 to 16). It runs by itself (the user's request of 2026-12-09).
+   Since 2026-12-13 the pictures, the names and the day marks come from the user's drawing, and the pictures move (js/models/growth.js): one model, X.grow.model(),
+   shows all nine pictures, and every mark of the two timelines is the next picture. Then the birth starts (exp8-born.js). */
 (Lab.exp8mods = Lab.exp8mods || []).push(function (X) {
   'use strict';
-  var T = X.T, MD = X.MD, UI = X.UI, state = X.state, V = X.V, Mo = X.Mo, PH = X.PH;
-  var CENTER = V(0, 1.5, 0), embryo = null, fetus = null, stageTag = null;
-  var EMBRYO_DAYS = [0, 21, 28, 35];
-  function embryoStage(t) {
-    var i = Math.min(EMBRYO_DAYS.length - 2, Math.floor(t)), fraction = t - i;
-    var day = EMBRYO_DAYS[i] + (EMBRYO_DAYS[i + 1] - EMBRYO_DAYS[i]) * fraction;
-    return 3 * day / 35;
+  var MD = X.MD, UI = X.UI, V = X.V, Mo = X.Mo, PH = X.PH;
+  var CENTER = V(0, 1.5, 0), FIRST = { embryo: 1, fetus: 6 }, pics = null, womb = null;
+  X.ticks.push(function (dt, time) { if (pics) pics.update(time); });
+  /* the name, the day and one sentence stay on the left (UI.placeText) until the next picture */
+  function label(name, day, msg) { UI.caption(name, { ms: 0, cls: 'day', sub: day, note: msg }); }
+  function arrive(tl, i) {
+    var m = MD.markInfo[tl][i], day = MD.marks[tl][i];
+    label(m.name, day, m.msg);
   }
-  X.ticks.push(function (dt, time) {
-    if (embryo && embryo.group.visible) embryo.group.rotation.y = Math.sin(time * 0.5) * 0.35;
-    if (fetus && fetus.group.visible) { fetus.group.rotation.y = Math.sin(time * 0.45) * 0.3; fetus.group.position.y = CENTER.y + Math.sin(time * 0.9) * 0.06; }
-  });
-  function dayCaption(tl, i) { UI.caption(MD.marks[tl][i], { ms: 1300, cls: 'day' }); X.setInfo({ title: MD.marks[tl][i] }); }
-  function label(text) { if (stageTag) stageTag.remove(); stageTag = X.tag(text, V(0, 3.4, 0), 'place'); }
-
-  /* ---------------- phase 5: zygote → embryo (md 15) ---------------- */
-  X.enter[PH.embryo] = function () {
-    X.busy++; var egg = X.zygote(); embryo = X.embryo = Mo.embryo(); embryo.group.position.copy(CENTER); embryo.group.visible = false; X.scene.add(embryo.group);
-    X.shot('close', 1000);
-    X.tween(0.9, function (k) { egg.group.scale.setScalar(1.35 * (1 - k) + 0.001); }, 'inCubic').then(function () {
-      egg.group.visible = false; embryo.group.visible = true; Lab.audio.play('pop'); Lab.fx.sparkles(X.scene, CENTER.clone(), 0xffe066, 10);
-      label(MD.labels.embryo); X.busy--;
-      return X.tlRun('embryo', { t0: 0, apply: function (t) { embryo.setT(embryoStage(t)); }, arrive: function (i) { dayCaption('embryo', i); } }, 1.6);
-    }).then(function () { X.autoNext(0.8); });
+  function run(tl) {                                                  // from the picture shown now, through every mark of this timeline
+    return X.tlRun(tl, { t0: -1, apply: function (t) { pics.setT(FIRST[tl] + t); }, arrive: function (i) { arrive(tl, i); } }, 3.4);
+  }
+  X.grow = {
+    model: function () { return pics; },
+    /* phase 4: the picture of the zygote comes up over the egg, and the pink tissue behind it */
+    begin: function (egg) {
+      X.shot('close', 1000); womb = Mo.womb(); womb.position.set(0, 1.5, -9); X.scene.add(womb);
+      pics = Mo.growth(); pics.group.position.copy(CENTER); pics.setShow(0); X.scene.add(pics.group);
+      var s0 = egg.group.scale.x, w = womb;
+      X.wait(0.7).then(function () {
+        return X.tween(1.2, function (k) { pics.setShow(k); w.material.opacity = k; egg.setGlow(1 - k); egg.group.scale.setScalar(s0 + (0.8 - s0) * k); });
+      }).then(function () { egg.group.visible = false; if (pics) label(MD.steps[3], MD.zygoteDay, MD.right.zygote); });
+    },
+    end: function () { [pics && pics.group, womb].forEach(function (o) { if (o) X.dispose(o); }); pics = womb = null; }
   };
 
-  /* ---------------- phase 6: the embryo becomes a whole piglet, up to near birth (md 16) ---------------- */
+  /* ---------------- phase 5: zygote → embryo (md 15), phase 6: embryo → fetus, up to near birth (md 16) ---------------- */
+  X.enter[PH.embryo] = function () { run('embryo').then(function () { X.autoNext(0.4); }); };
   X.enter[PH.fetus] = function () {
-    X.busy++;
-    fetus = X.fetus = Mo.fetus(); fetus.group.position.copy(CENTER); fetus.group.visible = false; X.scene.add(fetus.group);
-    X.tween(1.4, function (k) { embryo.group.scale.setScalar(Math.max(0.001, 1 - k)); }, 'inOutQuad').then(function () {
-      embryo.group.visible = false; fetus.group.visible = true; Lab.audio.play('pop');
-      return X.tween(0.9, function (k) { fetus.group.scale.setScalar(Math.max(0.001, 0.6 * k)); }, 'outCubic');
-    }).then(function () {
-      label(MD.stageTitles[5]); X.busy--;
-      return X.tlRun('fetus', { t0: 0, apply: function (t) { fetus.setStage(2 * t / (MD.marks.fetus.length - 1)); }, arrive: function (i) { dayCaption('fetus', i); } }, 1.6);
-    }).then(function () { if (stageTag) { stageTag.remove(); stageTag = null; } X.autoNext(1.0); });
+    run('fetus').then(function () { X.autoNext(0.6); });
   };
-  X.disposers.push(function () { if (stageTag) stageTag.remove(); });
-  X.grow = { fetus: function () { return fetus; } };
+  X.disposers.push(function () { UI.clearCaption(); pics = null; });
 });

@@ -125,7 +125,7 @@
 
   /* ---------------- phase 3: fertilization (md 13) ---------------- */
   X.enter[PH.fertilize] = function () {
-    X.busy++; var egg = cell.egg, center = V(0, 1.5, 0);
+    X.busy++; var egg = cell.egg, center = V(0, 1.5, 0); Mo.growthReady();      // the pictures of the next phases start loading
     cell.sperms.forEach(function (s) { Lab.sceneDrag.remove(s.item); X.dispose(s.group); }); cell.sperms = []; Lab.sceneDrag.remove(egg.item);
     ['male', 'female'].forEach(function (sex) { show[sex].group.visible = false; }); cell.areas.forEach(function (a) { if (a.isObject3D) a.visible = false; else a.remove(); });
     var from = egg.group.position.clone(), s0 = egg.group.scale.x; egg.setZygote(0);
@@ -169,8 +169,8 @@
 
   /* ---------------- phase 4: the zygote (md 14) ---------------- */
   X.enter[PH.zygote] = function () {                                // the zygote glows for a moment, then it starts to divide (the embryo phase)
-    cell.egg.setGlow(1); Lab.fx.sparkles(X.scene, cell.egg.group.position.clone(), 0xffe066, 12);
-    X.setInfo({ title: MD.steps[3], msg: MD.right.zygote }); X.autoNext(3.2);
+    X.grow.begin(cell.egg); cell.egg.setGlow(1); Lab.fx.sparkles(X.scene, cell.egg.group.position.clone(), 0xffe066, 12);
+    X.autoNext(5.4);
   };
   X.zygote = function () { return cell.egg; };
 });

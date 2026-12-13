@@ -43,6 +43,17 @@ A good answer lists all five rules (including the 90% usage rule and Vietnamese 
 
 ## Log (newest first)
 
+### 2026-12-13 (2), Claude: TN8 dùng hình phôi và thai người dùng gửi, có chuyển động; TN7 bướm nhỏ lại
+
+- Người dùng chốt: mốc ngày trên ảnh là đúng, dùng hình trong ảnh, sửa chỗ sai, cho chuyển động. Ảnh gốc assets/thi-nghiem-8/phoi-thai-heo.png, cắt bằng tools/anh-tn8-phoi-thai.html, đóng gói bằng tools/make-tn7-tn8-photos.mjs (js/content/tn7-tn8-photos.js nay 917 KB).
+- Tệp mới js/models/growth.js: Mo.growth() hiện 9 hình trên lưới điểm biến dạng được (PICS ghi điểm gật đầu, đạp chân, tim, dây rốn), Mo.womb() là nền mô. Mo.embryo và Mo.fetus vẽ tay đã bỏ khỏi cells.js. exp8-grow.js viết lại; X.grow.begin, end, model.
+- TL trong js/logic/exp8.js: embryo 5 mốc, fetus 3 mốc. Chữ, test và tests/shots.js sửa theo. Các sửa về khoa học ghi ở SPEC-NOTES.md.
+- Sau đó người dùng muốn chữ nhỏ lại, không che thí nghiệm, ở cả 8 thí nghiệm: #caption và #toasts nay nằm chung trong #messages (js/core/ui.js). UI.placeText đặt chúng dưới khay bên trái; nếu dưới khay còn ít hơn 84 px thì xuống dưới bàn (lớp low). UI.trimText bỏ lời nhắc cũ khi thiếu chỗ. Khay trên 6 thẻ dùng ảnh nhỏ hơn khi màn hình thấp hơn 800 px. Đã xem ở 1536 x 730, 1280 x 620 và 1920 x 950; RESET OK cho exp3, 4, 5, 7, 8.
+- TN7: X.BF = 0.8 và X.YOUNG = 0.5 trong exp7.js, chỗ đậu, khoảng cách lúc giao phối và lúc đẻ trứng tính theo hai số này.
+- Bản cũ: ../_sao-luu-tep-nhap/tn8-truoc-anh-phoi-thai-2026-12-13.
+- Kiểm tra: 133/133 test, RESET OK cho exp7 và exp8 (embryo, growth), chạy exp8 đến hết phần sắp xếp thẻ, xem ảnh chụp từng mốc. Đã commit và đẩy lên main cùng feature/tuan-dev theo yêu cầu người dùng.
+- Để ý: ở cảnh bướm đẻ trứng dưới lá (SHOTS.under) cạnh bàn che nửa dưới màn hình; lần này không sửa góc máy đó.
+
 ### 2026-12-13, Claude: TN5 bấm vào hoa là bông hoa hiện luôn trên bàn, bỏ thao tác kéo hoa
 
 - Người dùng yêu cầu. exp5.js: bấm .flower-hotspot, phóng to xong thì gọi applyTool(state, 'place') và placeFlower(true) (hoa lớn lên tại chỗ 0,5 s). Khay không còn thẻ "flower" khi có ảnh mở đầu. Luật trong js/logic/exp5.js giữ nguyên, nên tests/shots.js vẫn dùng api.drop('flower', 'bench').

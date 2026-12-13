@@ -21,6 +21,9 @@
       els['btn-sound'].addEventListener('click', function () { UI.refreshSound(Lab.audio.toggle()); if (!Lab.audio.isMuted()) Lab.audio.play('ok'); });
       UI.refreshSound(Lab.audio.isMuted());
       window.addEventListener('resize', function () { UI.fitStage(); });
+      /* one column for the caption and the messages, so they never lie on each other (2026-12-13) */
+      els.messages = U.el('div', { attrs: { id: 'messages' } }); els.hud.appendChild(els.messages); els.messages.appendChild(els.caption); els.messages.appendChild(els.toasts);
+      if (window.ResizeObserver) new ResizeObserver(function () { UI.placeText(); }).observe(els.tray);
     },
     refreshSound: function (muted) {
       els['btn-sound'].textContent = muted ? '🔇' : '🔊';
@@ -60,7 +63,7 @@
       U.clear(els.tray);
       els.tray.classList.remove('hidden');
       els.tray.appendChild(U.el('div', { class: 'tray-head' }, U.el('span', { class: 'tray-ico', text: '🧰' }), U.el('span', { text: o.title || 'KHAY DỤNG CỤ' })));
-      var grid = U.el('div', { class: 'tray-grid' + (items.length > 8 ? ' dense' : '') });
+      var grid = U.el('div', { class: 'tray-grid' + (items.length > 8 ? ' dense' : '') + (items.length > 6 ? ' many' : '') });
       items.forEach(function (it) {
         var card = U.el('div', { class: 'card', attrs: { 'data-id': it.id, role: 'button', tabindex: '0', 'aria-label': it.label } });
         if (it.badge) card.appendChild(U.el('span', { class: 'card-badge', text: it.badge }));
@@ -102,12 +105,25 @@
       var panel = els.panel.classList.contains('hidden') || !els.panel.firstChild ? 0 : vw - panelRect.left;
       // keep a strip along the bottom free for the name cards under the pots and the reset button
       Lab.stage.setInsets(tray, hudTop, panel, UI.bottomInset);
-      // messages and big captions are centred on the free area, not on the whole screen
-      var free = vw - tray - panel;
-      els.toasts.style.left = (tray + free / 2) + 'px';
-      els.toasts.style.width = Math.max(260, Math.min(600, free - 24)) + 'px';
-      els.caption.style.left = tray + 'px'; els.caption.style.right = panel + 'px';
+      UI.placeText();
       Lab.stage.refit();
+    },
+
+    /* Captions and messages are small and stay off the experiment (2026-12-13, the user's request): on the left under the tool tray.
+       When the tray is so long that less than 84 px is left under it, they go to the bottom, under the table, between the tray and the reset button. */
+    placeText: function () {
+      var m = els.messages; if (!m || els.lab.hidden) return;
+      var vh = window.innerHeight, shown = !els.tray.classList.contains('hidden'), t = els.tray.getBoundingClientRect(), top = (shown ? t.bottom : els.progress.getBoundingClientRect().bottom) + 10;
+      var room = vh - top - 14, low = room < 84, s = m.style; m.classList.toggle('low', low);
+      if (low) {
+        var l = t.right + 12, r = els['btn-reset'].getBoundingClientRect().left - 12, w = Math.min(620, r - l);
+        s.left = Math.round((l + r - w) / 2) + 'px'; s.width = Math.round(w) + 'px'; s.top = 'auto'; s.bottom = '16px'; UI.textRoom = 124;
+      } else { s.left = '14px'; s.width = Math.round(t.width || 240) + 'px'; s.top = Math.round(top) + 'px'; s.bottom = 'auto'; UI.textRoom = room; }
+      UI.trimText();
+    },
+    /* the oldest messages go first when there is no room for all of them */
+    trimText: function () { while (els.toasts.children.length > 1 && els.messages.offsetHeight > UI.textRoom) els.toasts.removeChild(els.toasts.firstChild);
+      if (!els.messages.classList.contains('low')) els.messages.style.marginTop = Math.min(0, UI.textRoom - els.messages.offsetHeight) + 'px'; else els.messages.style.marginTop = '0';   // still too tall: up a little, over the end of the tray
     },
 
     /* ----- toasts ----- */
@@ -120,18 +136,20 @@
         U.el('span', { class: 'toast-emoji', text: o.emoji || TOAST_EMOJI[type] || '💬' }), U.el('span', { class: 'toast-text', text: text }));
       els.toasts.appendChild(t);
       while (els.toasts.children.length > 3) els.toasts.removeChild(els.toasts.firstChild);
+      UI.trimText();
       t._t = setTimeout(function () { drop(t); }, o.ms || 3800);
-      function drop(n) { n.classList.add('leaving'); setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, 300); }
+      function drop(n) { n.classList.add('leaving'); setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); UI.trimText(); }, 300); }
       return t;
     },
 
-    /* ----- big centre caption ("14 NGÀY SAU") ----- */
+    /* ----- caption ("14 NGÀY SAU"): a small card above the messages. o.sub: a second line, o.note: one sentence under it, o.ms: 0 = it stays ----- */
     caption: function (text, o) {
       o = o || {};
-      U.clear(els.caption);
+      U.clear(els.caption); if (!text) return Promise.resolve();
       var c = U.el('div', { class: 'caption-card ' + (o.cls || '') }, U.el('div', { class: 'caption-text', text: text }));
       if (o.sub) c.appendChild(U.el('div', { class: 'caption-sub', text: o.sub }));
-      els.caption.appendChild(c);
+      if (o.note) c.appendChild(U.el('p', { class: 'caption-note', text: o.note }));
+      els.caption.appendChild(c); UI.trimText();
       var ms = o.ms == null ? 1800 : o.ms;
       if (!ms) return Promise.resolve();
       return Lab.tween.wait(ms / 1000).promise.then(function () { c.classList.add('leaving'); return Lab.tween.wait(0.35).promise; }).then(function () { if (c.parentNode) c.parentNode.removeChild(c); });

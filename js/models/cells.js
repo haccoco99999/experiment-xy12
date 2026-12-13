@@ -3,8 +3,7 @@
    • Mo.egg(): a big round egg; since late 2026-12-12 the user's picture (Lab.assets.exp8.egg, tools/anh-tn8-moi.html): a ring of helper cells, the clear coat
      (zona pellucida), the orange cytoplasm and the nucleus, always facing the camera. setGlow(k) lights it, setZygote(k) turns it into the zygote (k = 1):
      a brighter cell and a bigger purple nucleus.
-   • Mo.embryo(): setT(t), t = 0 one small cell … 3 a curled body with a head (day 35).
-   • Mo.fetus(): setStage(k), k = 0 (day 45) … 2 (day 110). Shows a simple whole-piglet model without internal organs; near birth the tail is tucked against the body. */
+   The embryo and the fetus are in js/models/growth.js (since 2026-12-13). */
 (function (Lab) {
   'use strict';
   var T = window.THREE, M = Lab.mat, P = Lab.prim, U = Lab.util, Mo = Lab.models;
@@ -99,72 +98,4 @@
       setZygote: function (k) { k = cl(k); nucMat.opacity = 0.92 * k; nuc.scale.setScalar(1 + 0.45 * k); smat.color.setScalar(1 + 0.08 * k); Lab.loop.wake(); }
     };
   }
-
-  /* ---------------------------------------------------------------- embryo */
-  Mo.embryo = function () {
-    var g = new T.Group(); g.name = 'embryo';
-    var N = 44, R = U.rng(21), geo = new T.SphereGeometry(1, 14, 10), mat = M.std(0xf7b6c4, { roughness: 0.5 }), cells = [], P1 = [], P2 = [], i;
-    var membraneMat = M.clearPlastic({ color: 0xffc7d9, opacity: 0.25 }), membrane = new T.Mesh(new T.SphereGeometry(1, 24, 16), membraneMat); membrane.renderOrder = 4; g.add(membrane);
-    for (i = 0; i < N; i++) {
-      var y = 1 - (i + 0.5) / N * 2, rad = Math.sqrt(1 - y * y), th = i * 2.399963, rr = 0.72 * (0.8 + 0.2 * R());
-      P1.push(V(Math.cos(th) * rad * rr, y * rr, Math.sin(th) * rad * rr));
-      var u = i / (N - 1), a = -2.1 + u * 4.4, c = V(Math.cos(a) * 0.85 - 0.2, Math.sin(a) * 0.95, 0), thick = u < 0.15 ? 0.13 : 0.3 + 0.2 * ss(0.6, 1, u);
-      P2.push(c.add(V((R() - 0.5) * thick * 1.5, (R() - 0.5) * thick * 1.5, (R() - 0.5) * thick * 1.4)));
-      var m = new T.Mesh(geo, mat); m.visible = false; m.userData.noPick = true; g.add(m); cells.push(m);
-    }
-    var eyeMat = M.std(0x2a1d22, { roughness: 0.3 }), eyes = [-1, 1].map(function (s) { var e = ell(0.06, 0.06, 0.06, eyeMat); e.visible = false; g.add(e); return e; });
-    var c0 = new T.Color(0xf7b6c4), c1 = new T.Color(0xf08fa0), tmp = V(0, 0, 0);
-    var api = {
-      group: g, t: 0,
-      setT: function (t) {
-        api.t = t; var count = 1 + (N - 1) * ss(0, 2, t), size = 0.28 + 0.72 * ss(0, 2, t), body = ss(2, 3, t), rc = t < 1 ? 0.5 - 0.2 * t : t < 2 ? 0.3 - 0.13 * (t - 1) : 0.17 + 0.16 * (t - 2);
-        g.scale.setScalar(0.9 + 0.75 * ss(0, 3, t));
-        for (i = 0; i < N; i++) {
-          var m = cells[i], k = cl(count - i), u = i / (N - 1), shape = u < 0.2 ? 0.55 + 2.25 * u : u > 0.72 ? 1 + 1.6 * (u - 0.72) : 1, sc = rc * ss(0, 1, k) * (1 + (shape - 1) * body) * (1 + 0.6 * body * (i % 9 === 0 ? 1 : 0));
-          m.visible = sc > 0.004; m.scale.setScalar(Math.max(0.001, sc));
-          if (i === 0 && t < 0.05) tmp.set(0, 0, 0); else tmp.copy(P1[i]).multiplyScalar(size * (i === 0 ? 0 : 1));
-          m.position.copy(tmp).lerp(P2[i], body);
-        }
-        membrane.scale.setScalar(size + 0.3 - 0.1 * body); membraneMat.opacity = 0.25 * (1 - ss(1.6, 2.4, t)); membrane.visible = membraneMat.opacity > 0.01;
-        mat.color.copy(c0).lerp(c1, body);
-        var head = P2[N - 1];
-        eyes.forEach(function (e, j) { e.visible = t > 2.55; e.position.set(head.x + 0.28, head.y + 0.05, (j ? 1 : -1) * 0.2).multiplyScalar(1); });
-        Lab.loop.wake();
-      }
-    };
-    api.setT(0);
-    return api;
-  };
-
-  /* ---------------------------------------------------------------- fetus */
-  Mo.fetus = function () {
-    var g = new T.Group(); g.name = 'fetus';
-    var skin = M.std(0xf2b5b0, { roughness: 0.7 });
-    var body = ell(0.85, 0.5, 0.5, skin); body.rotation.z = 0.22; body.castShadow = true; g.add(body);
-    var head = new T.Mesh(new T.SphereGeometry(0.46, 20, 14), skin); head.position.set(0.95, 0.36, 0.04); head.castShadow = true; g.add(head);
-    var eyeM = M.std(0x2a1d22, { roughness: 0.4 });
-    [-1, 1].forEach(function (s) { var e = ell(0.07, 0.014, 0.05, eyeM); e.position.set(0.4, 0.06, s * 0.19); e.rotation.y = s * 0.5; e.userData.noPick = true; head.add(e); });
-    var snout = new T.Mesh(new T.CylinderGeometry(0.15, 0.18, 0.2, 16), skin); snout.rotation.z = -Math.PI / 2; snout.position.set(0.48, -0.1, 0); head.add(snout);
-    var ears = [-1, 1].map(function (s) { var e = new T.Mesh(new T.ConeGeometry(0.16, 0.34, 4), skin); e.position.set(0.88, 0.84, s * 0.26); e.rotation.x = s * 0.3; e.castShadow = true; g.add(e); return e; });
-    var legs = [[0.55, -0.42, 0.3, 0.5], [0.55, -0.42, -0.3, 0.5], [-0.55, -0.4, 0.34, -0.4], [-0.55, -0.4, -0.34, -0.4]].map(function (p) {
-      var l = new T.Mesh(new T.CylinderGeometry(0.085, 0.07, 0.5, 8), skin); l.position.set(p[0], p[1], p[2]); l.rotation.z = p[3]; l.castShadow = true; g.add(l); return l;
-    });
-    /* the tail sticks out early on; near birth (k from 1.3 to 2) it curls down and in, tucked against the rump and between the hind legs */
-    var OPEN = [V(-0.8, 0.06, 0), V(-1.1, -0.02, 0.05), V(-1.3, -0.3, 0.1), V(-1.2, -0.62, 0.05)], TUCK = [V(-0.8, 0.06, 0), V(-0.95, -0.12, 0.12), V(-0.86, -0.38, 0.22), V(-0.62, -0.5, 0.24)];
-    var tc = new T.CatmullRomCurve3(OPEN.map(function (p) { return p.clone(); })), tube = new P.TubeGeo(10, 8);
-    function tailTo(k) { tc.points.forEach(function (p, i) { p.lerpVectors(OPEN[i], TUCK[i], k); }); tube.update(tc.getPoints(10), function (t) { return 0.09 - 0.05 * t; }); }
-    tailTo(0);
-    var tail = new T.Mesh(tube.geometry, skin); g.add(tail);
-    var api = {
-      group: g, stage: 0,
-      setStage: function (k) {
-        api.stage = k; var s = 0.6 + 0.4 * ss(0, 2, k), fine = ss(0, 1, k);
-        g.scale.setScalar(s); ears.forEach(function (e) { e.scale.setScalar(0.15 + 0.85 * ss(0.2, 1.1, k)); });
-        legs.forEach(function (l) { l.scale.set(1, 0.4 + 0.6 * fine, 1); }); tail.scale.setScalar(0.45 + 0.55 * ss(0, 1.6, k)); tailTo(ss(1.3, 2, k));
-        Lab.loop.wake();
-      }
-    };
-    api.setStage(0);
-    return api;
-  };
 })(window.Lab);

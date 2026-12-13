@@ -444,17 +444,17 @@
     zygote: async function (api) {
       await S8.fert(api);
       if (document.querySelector('.card[data-id="lens"]')) throw new Error('the magnifier should not be in the tray any more');
-      await until('the zygote glows', function () { return api.state().phase === 4; }, 30); await adv(1.5);
+      await until('the zygote glows', function () { return api.state().phase === 4; }, 30); await adv(3);
     },
     embryo: async function (api) {
       await S8.fert(api);
-      await until('embryo at day 35', function () { return api.state().phase === 5 && api.state().tl.embryo[3] && api.X.embryo && api.X.embryo.t > 2.99; }, 90);
+      await until('embryo in weeks 4 to 5', function () { return api.state().phase === 5 && api.state().tl.embryo[4] && api.X.grow.model().t > 4.99; }, 120);
     },
     fetus: async function (api) {
       await S8.embryo(api);
-      await until('fetus near birth', function () { return api.state().phase === 6 && api.state().tl.fetus[3] && !api.X.tl.busy; }, 90);
+      await until('fetus near birth', function () { return api.state().phase === 6 && api.state().tl.fetus[2] && !api.X.tl.busy; }, 90);
       var hasPartPick = false;
-      api.X.fetus.group.traverse(function (o) { if (o.userData.pick) hasPartPick = true; });
+      api.X.grow.model().group.traverse(function (o) { if (o.userData.pick) hasPartPick = true; });
       if (hasPartPick) throw new Error('the fetus still exposes clickable body parts');
     },
     kitten: async function (api) {
