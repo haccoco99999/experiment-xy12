@@ -1,4 +1,5 @@
-/* Experiment 4, part "trao đổi khí": the rat stays in its usual appearance while O₂ and CO₂ are dragged into and out of its body
+/* Experiment 4, part "trao đổi khí": the rat stays in its usual appearance while O₂ and CO₂ are dragged into and out of its body; the round close look
+   (exp4-digest.js) shows the four steps of the user's picture: breathing in, air to the lungs, the air sacs (after O₂), breathing out (after CO₂)
    (md sections 16–23; no photosynthesis). */
 (Lab.exp4mods = Lab.exp4mods || []).push(function (X) {
   'use strict';
@@ -59,6 +60,9 @@
     startDrift();
   }
 
+  /* the other gases go away while the close look is open (it would lie over them) */
+  function others(it, on) { mols.forEach(function (m) { if (m !== it) { m.object.visible = on; m.tag.el.style.visibility = on ? '' : 'hidden'; } }); Lab.loop.wake(); }
+
   /* ---------------- dropping a molecule ---------------- */
   function onDrop(it, info) {
     var to = regionOf(info.client.x, info.client.y), from = it.inBody ? 'lungs' : 'env';
@@ -69,19 +73,23 @@
   async function accept(it, move) {
     var into = move.to === 'body', rat = X.rat, seq = X.seq, key = into ? 'o2' : 'co2';
     var res = L.applyGas(state);
-    X.busy++; it.state = 'busy'; Lab.audio.play('ok');
+    X.busy++; it.state = 'busy'; Lab.audio.play('ok'); others(it, false); X.refresh();
     var pts = rat.airPath(); if (!into) pts.reverse();
     pts[0] = it.object.position.clone();                                    // start where the student let go
     var curve = new T.CatmullRomCurve3(pts, false, 'centripetal');
     X.addFx(Lab.fx.flow(scene, { points: pts.map(function (p) { return p.clone(); }), color: COLOR[it.type], size: 0.07, count: 8, speed: 1.5, spread: 0.05, seeThrough: true }));
     X.tag(into ? MD.resp.o2Path : MD.resp.co2Path, function () { return rat.world(new T.Vector3(0, 1.3, 1.2)); }, 'arrow', 5600);
-    X.toast(MD.right[key].text, { type: 'ok', ms: 5600 });
+    X.digest.show(into ? 'inhale' : 'exhale');
     rat.breathFast = 1;
     await Lab.tween.value(2.2, function (k) { it.object.position.copy(curve.getPointAt(k)); }, { ease: 'inOutQuad' }).promise;
     if (into) Lab.fx.ringPulse(scene, new T.Vector3(rat.group.position.x, 0.05, rat.group.position.z), 0xff8fa3, 1.2);
     await Lab.tween.to(it.object.scale, { x: 0.01, y: 0.01, z: 0.01 }, 0.4, { ease: 'inCubic' }).promise;
-    removeMol(it); X.busy--;
-    if (seq !== X.seq) return;
+    removeMol(it);
+    await Lab.tween.wait(into ? 1.8 : 2.8).promise;
+    if (into && seq === X.seq && await X.digest.play('airway', 5.5)) await X.digest.play('alveoli', 9);
+    X.busy--;
+    if (seq !== X.seq) { X.refresh(); if (res.finished) X.finale.begin(); return; }                                                                // the student went back to the table meanwhile
+    others(null, true); X.digest.hide(); X.toast(MD.right[key].text, { type: 'ok', ms: 5600 });
     Lab.tween.wait(2.5).promise.then(function () { rat.breathFast = 0; });
     if (!res.airDone) {                                                     // the CO₂ that the lungs give back
       var born = addMol('co2', lungSpot(), true); born.object.scale.setScalar(0.01); Lab.tween.to(born.object.scale, { x: 1, y: 1, z: 1 }, 0.5, { ease: 'outBack' });

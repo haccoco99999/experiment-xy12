@@ -43,6 +43,26 @@ A good answer lists all five rules (including the 90% usage rule and Vietnamese 
 
 ## Log (newest first)
 
+### 2026-12-13 (5), Claude: TN4 trao đổi khí theo ảnh người dùng gửi
+
+- Ảnh gốc assets/thi-nghiem-4/chuot-trao-doi-khi.png, cắt bằng tools/anh-tn4-trao-doi-khi.html (trao-doi-khi-h1 đến h4.webp). Dùng chung ô tròn cận cảnh trong js/experiments/exp4-digest.js: các bước inhale, airway, alveoli, exhale.
+- exp4-air.js: kéo O₂ vào chạy bước 1 đến 3 (khoảng 19 giây), kéo CO₂ ra chạy bước 4. Phân tử khác ẩn trong lúc ô tròn mở. Bảng phải thêm APP.airResult. tests/shots.js có exp4:breath&step=….
+- Bản trước khi sửa: ../_sao-luu-tep-nhap/tn4-truoc-trao-doi-khi-2026-12-13. Đã đẩy lên GitHub ngày 2026-12-13.
+
+### 2026-12-13 (4), Claude: TN4 quá trình tiêu hóa của chuột theo ảnh người dùng gửi
+
+- Ảnh gốc assets/thi-nghiem-4/chuot-tieu-hoa.png, cắt bằng tools/anh-tn4-tieu-hoa.html (6 hình tieu-hoa-d*.webp, Lab.assets.exp4), đóng gói chung trong js/content/tn7-tn8-photos.js (khoảng 1,8 MB).
+- Tệp mới js/experiments/exp4-digest.js: ô tròn cận cảnh vẽ trên canvas (X.digest.show, play, hide, close) và hạt ngô trên khay (X.maize). Người dùng dặn bước 3 và 4 không làm chuột trong suốt: chuột giữ nguyên lông, cơ quan nằm trong ô tròn.
+- exp4-wfw.js: lúc ăn chạy bước 1 và 2 (lâu hơn trước khoảng 6 giây), sau khi uống chạy bước 3 đến 5, bước 6 là dropOut('waste'). tests/shots.js có thêm exp4:digest&step=….
+- Bản trước khi sửa: ../_sao-luu-tep-nhap/tn4-truoc-tieu-hoa-2026-12-13. Đã đẩy lên GitHub ngày 2026-12-13.
+
+### 2026-12-13 (3), Claude: TN7 bướm thoát nhộng theo ảnh người dùng gửi
+
+- Ảnh gốc assets/thi-nghiem-7/thoat-nhong.png, cắt bằng tools/anh-tn7-thoat-nhong.html (13 hình thoat-nhong-*.webp), đóng gói bằng tools/make-tn7-tn8-photos.mjs (js/content/tn7-tn8-photos.js nay khoảng 1,5 MB). Hằng GREEN trong tệp cắt đổi màu cam thành xanh lá; đặt false thì giữ màu cam như ảnh.
+- Tệp mới js/models/emergence.js: Mo.chrysalis (nhộng và các hình cho đến lúc cánh căng), Mo.veinLens (vòng phóng to gân cánh), Mo.youngButterfly (bướm mở cánh, cùng kiểu api với Mo.butterfly), Mo.breeze. Mo.pupa cũ đã bỏ khỏi butterfly.js, X.YOUNG đã bỏ.
+- emerge() trong exp7-pupa.js viết lại: vỏ trong, nứt, chui ra, cánh mềm, bơm dịch, hong khô, bay đến hoa. Chữ ở APP.emerge, hiện bằng UI.caption bên trái. Ngày 28 bật từ lúc vỏ trong.
+- Bản trước khi sửa: ../_sao-luu-tep-nhap/tn7-truoc-thoat-nhong-2026-12-13. Đã đẩy lên GitHub ngày 2026-12-13.
+
 ### 2026-12-13 (2), Claude: TN8 dùng hình phôi và thai người dùng gửi, có chuyển động; TN7 bướm nhỏ lại
 
 - Người dùng chốt: mốc ngày trên ảnh là đúng, dùng hình trong ảnh, sửa chỗ sai, cho chuyển động. Ảnh gốc assets/thi-nghiem-8/phoi-thai-heo.png, cắt bằng tools/anh-tn8-phoi-thai.html, đóng gói bằng tools/make-tn7-tn8-photos.mjs (js/content/tn7-tn8-photos.js nay 917 KB).
@@ -82,7 +102,7 @@ A good answer lists all five rules (including the 90% usage rule and Vietnamese 
 - tests/shots.js: mặc định đặt Lab.noIntro (thêm &intro=1 để xem); kịch bản S5.introZoom.
 - Kiểm tra: 133/133 test đạt; resetCheck TN5 OK; ảnh exp5 start (&intro=1) và introZoom không lỗi. Chưa chụp được khung hình giữa lúc phóng to (đồng hồ ảo chạy hết).
 - Sau đó người dùng muốn cây đứng trên mặt bàn: anh-tn5-mo-dau.html nay tách cây khỏi nền giấy (giữ điểm đủ màu hoặc đủ tối, chỉ giữ hình lớn nhất, cắt sát, cao 1000), ảnh 1152 × 1000. intro() đặt .intro-stand (chậu đất nung vẽ bằng CSS, bóng, cây) tại điểm chiếu của (0, 0, POS.z + 1.2) trên mặt bàn, cao tối đa p.y - 150 để nằm dưới thanh tiến trình; #lab.intro-on ẩn khay và bảng. Vùng bấm 12,4 % 4,2 % 40,7 % 42 %, tâm phóng to 32,8 % 28,7 %, scale 3,2.
-- Câu hỏi: có muốn màn hình mở đầu hiện lại sau mỗi lần bấm LÀM LẠI không (hiện tại có). Chưa commit, chưa push.
+- Câu hỏi: có muốn màn hình mở đầu hiện lại sau mỗi lần bấm LÀM LẠI không (hiện tại có). Đã đẩy lên GitHub ngày 2026-12-13.
 
 ### 2026-12-12 (khuya, sau TN7), Claude: TN8 tinh trùng và trứng heo theo hình của người dùng; đuôi tinh trùng TN7 và TN8 lắc mạnh hơn
 
@@ -91,7 +111,7 @@ A good answer lists all five rules (including the 90% usage rule and Vietnamese 
 - TN7: đuôi tinh trùng lắc mạnh hơn (biên độ 10, PAD 14, app.css transform-origin 14px).
 - tests/shots.js: hàm head(obj) để kéo tinh trùng ở đầu (tâm khung bao nằm trên đuôi dài).
 - Kiểm tra: 133/133 test đạt; resetCheck TN7, TN8 OK; ảnh exp8 cells, fertReady, fertIn, fertNuc, zygote và exp7 fertIn không lỗi.
-- Lưu ý: vòng tế bào hỗ trợ quanh trứng quay lại (ngày 9/12 người dùng bỏ các hạt nhỏ quanh trứng vì thấy rối); lần này theo hình người dùng gửi. Chưa commit, chưa push.
+- Lưu ý: vòng tế bào hỗ trợ quanh trứng quay lại (ngày 9/12 người dùng bỏ các hạt nhỏ quanh trứng vì thấy rối); lần này theo hình người dùng gửi. Đã đẩy lên GitHub ngày 2026-12-13.
 
 ### 2026-12-12 (gần nửa đêm), Claude: TN7 màn hình thụ tinh dùng hình tinh trùng và trứng bướm mới của người dùng
 

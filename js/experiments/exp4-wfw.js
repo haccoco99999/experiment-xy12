@@ -19,7 +19,7 @@
   async function serve(kind) {
     var rat = X.rat, seq = X.seq, eating = kind === 'food', spot = SPOT[kind];
     var item = X.items[kind] = eating ? Mo.foodTray() : Mo.waterBowl();
-    item.position.set(spot.x, 4.2, spot.z); scene.add(item); X.busy++;
+    item.position.set(spot.x, 4.2, spot.z); scene.add(item); X.busy++; var maize = eating ? X.maize(item) : null;
     try {
       await Lab.tween.to(item.position, { y: 0 }, 0.7, { ease: 'outBounce' }).promise;
       Lab.audio.play('ok'); Lab.fx.ringPulse(scene, spot, 0x4caf50, 1.4);
@@ -27,10 +27,13 @@
       if (eating) X.tag(MD.right.food.anim, function () { return rat.world(new T.Vector3(0, 1.4, 1.3)); }, 'arrow', 3800);
       rat.pose.head = 1; rat.pose.chew = eating ? 1 : 0.4;
       var part = item.children.filter(function (c) { return eating ? c.isInstancedMesh : c.geometry && c.geometry.type === 'CircleGeometry'; })[0], y0 = part ? part.position.y : 0;
-      if (part) Lab.tween.value(3.2, function (k) {                            // the pile gets lower / the water level drops a little
-        if (eating) part.scale.y = 1 - 0.75 * k; else { part.position.y = y0 - 0.03 * k; part.scale.set(1 - 0.36 * k, 1 - 0.36 * k, 1); }
+      if (part) Lab.tween.value(eating ? 9 : 3.2, function (k) {                            // the pile gets lower / the water level drops a little
+        if (eating) { part.scale.y = 1 - 0.75 * k; maize.take(k); } else { part.position.y = y0 - 0.03 * k; part.scale.set(1 - 0.36 * k, 1 - 0.36 * k, 1); }
       }, { ease: Lab.tween.ease.linear });
-      await Lab.tween.wait(3.4).promise;
+      if (eating) {                                                        // steps 1 and 2 of the user's picture: the front teeth, then the back teeth
+        if (!(await X.digest.play('bite', 4.6)) || !(await X.digest.play('chew', 5.2))) return false;
+        X.digest.hide();
+      } else await Lab.tween.wait(3.4).promise;
       if (seq !== X.seq) return false;
       X.toast(MD.right[kind].text, { type: 'ok', ms: 5600 }); Lab.audio.play('step');
       return true;
@@ -49,6 +52,10 @@
       await X.ratGoto({ x: X.POS.x, z: X.POS.z }, ahead, 1.4);
       await Lab.tween.wait(2.4).promise;
       env.setDay(1);
+      if (seq !== X.seq) return;
+      /* steps 3 to 5 of the user's picture, in the round close look; the mouse itself keeps its fur */
+      if (!(await X.digest.play('stomach', 7.5)) || !(await X.digest.play('bowel', 8)) || !(await X.digest.play('stool', 8))) return;
+      X.digest.hide(); await Lab.tween.wait(0.6).promise;
       if (seq !== X.seq) return;
     } finally { X.busy--; }
     L.markDigested(state); X.refresh();
@@ -83,7 +90,7 @@
   }
   async function dropOut(kind, seq) {
     var floor = kind === 'waste' ? behind(0.6, -1.25) : behind(-0.6, -1.05), from = X.rat.world(new T.Vector3(0, 0.32, -0.95));
-    patch(kind, floor);
+    patch(kind, floor); if (kind === 'waste') X.digest.say('out'); else X.UI.clearCaption();     // step 6
     var obj = makeObject(kind, from); obj.scale.setScalar(0.01);
     Lab.tween.to(obj.scale, { x: 1, y: 1, z: 1 }, 0.35, { ease: 'outBack' });
     var to = floor.clone(); to.y = kind === 'waste' ? 0.06 : 0.03;

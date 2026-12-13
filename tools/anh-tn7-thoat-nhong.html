@@ -1,0 +1,99 @@
+<!doctype html><meta charset="utf-8"><title>anh-tn7-thoat-nhong</title>
+<!-- Developer helper (2026-12-13): cuts the chrysalis, the broken case and the new butterfly out of the user's picture assets/thi-nghiem-7/thoat-nhong.png,
+     for the emergence in Experiment 7 (js/models/emergence.js). Labels, arrows and branches are not kept; legs and feelers are drawn again as clean lines.
+       e1 the chrysalis, e2 the same just before it opens (clear and dark, the folded wing shows through), e3 = e2 with the split
+       e4 the broken case alone, e5 the butterfly pushing out of it, e6 the empty, crumpled case, e7 the butterfly just out
+       e8 the butterfly with soft, crumpled wings, e9 its wings filling, eL / eR / eB the open wings and the body, eV the close look at the wing veins
+     GREEN: the orange of the wings is turned to green, the colour of the young butterfly in this experiment (the user's request of 2026-12-12). false = orange as drawn.
+     Run it like tools/anh-tn8-phoi-thai.html, then node tools/make-tn7-tn8-photos.mjs <saved file> -->
+<pre id="out"></pre>
+<script>
+const GREEN = true, Z = 2.4;
+const im = new Image(); im.onload = () => { document.getElementById('out').textContent = JSON.stringify(work()); }; im.src = '../assets/thi-nghiem-7/thoat-nhong.png';
+const P = s => s.trim().split(/\s+/).map(q => q.split(',').map(Number));
+const CHRYS = P('556,186 566,186 567,198 575,214 588,228 600,243 610,260 618,277 622,288 616,314 609,335 604,350 600,365 600,385 600,398 594,414 583,428 570,438 556,446 540,450 522,447 508,443 506,430 504,400 502,370 502,340 501,310 501,276 506,268 515,252 525,240 540,226 551,215 557,208 559,198');
+/* name: box in the picture (js/models/emergence.js has the same numbers), outlines, legs and feelers [line, width, end of the club], turn the colour? */
+const CUT = {
+  e1: { box: [492, 182, 140, 276], out: [CHRYS] },
+  e4: { box: [798, 182, 186, 244], out: [P('920,186 931,186 932,200 938,210 950,222 962,240 968,256 972,272 976,289 970,290 962,272 950,262 935,271 918,262 912,270 905,275 895,305 880,335 865,360 850,385 838,405 830,420 815,418 806,415 808,385 812,350 820,310 832,278 848,252 868,230 890,216 908,206 918,200')] },
+  e5: { box: [820, 245, 232, 215], green: 1, out: [P('912,314 930,302 945,298 960,299 972,303 980,298 992,299 998,308 999,318 992,326 987,335 983,343 975,350 973,365 967,385 959,405 951,425 944,440 937,449 928,453 919,447 914,435 911,420 903,416 893,423 885,431 875,437 862,436 845,431 832,423 828,412 836,402 848,385 860,365 868,350 880,341 895,333 910,323')],
+    line: [['916,316 900,314 902,300 910,283 918,269 912,255', 4.4], ['960,302 945,285 932,276', 3.6], ['993,316 998,345 999,380 998,405', 1.7, '993,428'], ['996,315 1015,350 1030,378 1038,392', 1.7, '1041,406']] },
+  e6: { box: [1182, 180, 190, 288], out: [P('1292,187 1302,185 1316,187 1325,200 1335,222 1340,238 1350,252 1361,276 1355,277 1345,260 1338,245 1327,239 1318,228 1305,242 1290,261 1278,285 1265,310 1252,330 1243,350 1230,375 1218,398 1212,415 1210,425 1212,440 1220,448 1228,455 1228,461 1218,457 1207,452 1198,440 1192,425 1189,420 1200,395 1207,365 1212,340 1220,320 1216,312 1220,285 1228,260 1240,238 1250,227 1270,210 1285,196')] },
+  e7: { box: [1206, 208, 234, 264], green: 1, out: [P('1318,304 1330,296 1345,285 1355,279 1362,279 1370,274 1380,276 1387,284 1387,295 1382,302 1375,312 1373,322 1379,345 1385,370 1390,395 1391,420 1388,440 1382,452 1373,460 1362,465 1350,466 1335,461 1318,455 1302,448 1285,439 1275,435 1262,432 1250,437 1235,435 1220,427 1213,415 1216,402 1223,395 1233,378 1243,366 1259,351 1276,339 1293,323 1306,312')],
+    line: [['1346,284 1336,264 1324,253 1318,232 1313,217', 4], ['1338,290 1320,284 1304,288 1300,270 1306,250 1303,239', 3.2], ['1385,296 1397,325 1407,352 1413,374', 1.7, '1415,391'], ['1386,295 1403,318 1416,343 1423,356', 1.7, '1427,374']] },
+  e8: { box: [90, 612, 184, 306], green: 1, out: [P('165,700 175,693 190,682 200,677 207,681 209,690 205,702 204,712 214,729 228,747 242,767 253,786 263,806 267,825 265,845 257,857 252,866 246,874 235,876 222,870 217,875 214,888 209,900 200,911 188,910 175,902 166,892 158,895 145,891 130,889 118,882 107,870 104,850 99,830 101,810 106,790 116,770 129,751 143,733 156,721 158,708')],
+    line: [['168,700 168,683 183,664 178,650 171,636 163,623', 4.2], ['162,716 147,712 142,701 130,716 112,727', 3.4], ['206,681 209,660 209,641', 1.7, '210,626'], ['207,692 220,708 230,725 234,734', 1.7, '238,744']] },
+  e9: { box: [554, 608, 200, 316], green: 1, out: [P('622,705 632,696 645,685 655,679 661,684 662,693 667,706 680,720 695,737 709,756 721,776 734,798 744,819 746,838 741,849 736,857 740,875 740,893 734,907 729,909 723,915 712,919 700,915 688,904 672,889 662,883 657,897 649,909 640,916 632,907 625,899 610,905 595,902 583,891 573,881 566,867 562,850 564,835 572,815 579,800 587,780 599,759 612,740 616,726')],
+    line: [['650,690 651,668 645,650 638,633', 3.6], ['630,704 613,700 615,680 611,664', 3], ['660,683 666,660 667,640', 1.7, '669,622'], ['661,687 680,697 700,712 709,724', 1.7, '714,736']] },
+  eL: { box: [1170, 676, 176, 182], green: 1, out: [P('1342,716 1325,709 1305,698 1285,690 1265,687 1240,684.5 1215,684.5 1195,688 1183,695 1177,703 1178,713 1184,722 1193,730 1206,740 1223,752 1236,765 1249,777 1262,783 1268,786 1267,800 1270,815 1277,828 1286,837 1298,846 1312,851 1328,852 1338,848 1342,838 1344,800 1345,770 1345,740')] },
+  eR: { box: [1346, 676, 170, 182], green: 1, out: [P('1350,716 1365,707 1385,696 1405,689 1430,684 1455,682 1480,684 1497,690 1508,699 1511,707 1507,717 1497,726 1484,736 1469,747 1454,762 1444,776 1436,780 1430,781 1433,795 1432,812 1426,825 1414,837 1400,846 1385,850 1370,849 1359,846 1356,836 1353,800 1348,770 1348,740')] },
+  eB: { box: [1288, 640, 110, 190], out: [P('1339,693 1345,691 1350,695 1351,703 1354,712 1355,725 1354,745 1354,775 1354,800 1351,814 1348,821 1344,818 1340,805 1338,780 1337,750 1337,725 1337,712 1340,703')],
+    line: [['1341,695 1330,680 1315,665 1304,653', 1.6, '1296,648'], ['1348,695 1355,677 1370,660 1380,651', 1.6, '1388,646']] }
+};
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
+function path(g, p) {
+  const n = p.length, m = i => p[(i + n) % n]; g.beginPath(); g.moveTo(p[0][0], p[0][1]);
+  for (let i = 0; i < n; i++) { const a = m(i - 1), b = m(i), c = m(i + 1), d = m(i + 2); g.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]); }
+  g.closePath();
+}
+function patch(s, pts, dx, dy, soft) {                   // paints the picture, moved by dx, dy, inside an outline with a soft edge
+  const c = cv(s.width, s.height), g = c.getContext('2d'); g.filter = 'blur(' + soft + 'px)'; path(g, pts); g.fill(); g.filter = 'none'; g.globalCompositeOperation = 'source-in'; g.drawImage(s, -dx, -dy);
+  s.getContext('2d').drawImage(c, 0, 0);
+}
+function limb(g, pts, w, club) {
+  g.strokeStyle = '#17120f'; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(...pts[0]);
+  const q = club ? pts.concat([club]) : pts;
+  for (let i = 1; i < q.length - 1; i++) g.quadraticCurveTo(q[i][0], q[i][1], (q[i][0] + q[i + 1][0]) / 2, (q[i][1] + q[i + 1][1]) / 2);
+  g.lineTo(...q[q.length - 1]); g.stroke();
+  if (club) { const a = pts[pts.length - 1], t = .35; g.lineWidth = w * 2.6; g.beginPath(); g.moveTo(a[0] + (club[0] - a[0]) * t, a[1] + (club[1] - a[1]) * t); g.lineTo(...club); g.stroke(); }
+}
+function toGreen(d) {                                    // orange and yellow brown → green; black, white and grey stay
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2], M = Math.max(r, g, b), m = Math.min(r, g, b), c = M - m; if (c < 12 || r < M) continue;
+    let h = 60 * (g - b) / c; if (h < -20 || h > 58) continue;
+    const s = c / M, k = Math.min(1, Math.max(0, (s - .22) / .25)); if (!k) continue;
+    h = 128 + (h - 25) * -1.1; const V = M * .74, C = V * Math.min(1, s * .84), H = h / 60, x = C * (1 - Math.abs(H % 2 - 1)), n = V - C, o = H < 2 ? [x, C, 0] : [0, C, x];
+    for (let j = 0; j < 3; j++) d[i + j] += (o[j] + n - d[i + j]) * k;
+  }
+}
+/* the box of the picture, enlarged and a little sharper */
+function big(s, [x, y, w, h], green) {
+  const c = cv(w * Z, h * Z), g = c.getContext('2d', { willReadFrequently: true }), b = cv(c.width, c.height), bg = b.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(s, x, y, w, h, 0, 0, c.width, c.height);
+  bg.filter = 'blur(2.6px)'; bg.drawImage(c, 0, 0); const a = g.getImageData(0, 0, c.width, c.height), e = bg.getImageData(0, 0, c.width, c.height);
+  for (let i = 0; i < a.data.length; i++) if (i % 4 < 3) a.data[i] += .6 * (a.data[i] - e.data[i]);
+  if (green && GREEN) toGreen(a.data); g.putImageData(a, 0, 0); return c;
+}
+function cut(s, q) {
+  const c = big(s, q.box, q.green), g = c.getContext('2d'), m = cv(c.width, c.height), mg = m.getContext('2d');
+  mg.filter = 'blur(1.4px)'; mg.setTransform(Z, 0, 0, Z, -q.box[0] * Z, -q.box[1] * Z); q.out.forEach(p => { path(mg, p); mg.fill(); });
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0);
+  if (q.line) { const l = cv(c.width, c.height), lg = l.getContext('2d'); lg.setTransform(Z, 0, 0, Z, -q.box[0] * Z, -q.box[1] * Z); q.line.forEach(a => limb(lg, P(a[0]), a[1], a[2] && P(a[2])[0])); g.globalCompositeOperation = 'destination-over'; g.drawImage(l, 0, 0); }
+  return c;
+}
+function clear(s, plain, split) {                        // e2, e3: the case is clear and dark, the folded wing shows through
+  const b = CUT.e1.box, c = cv(plain.width, plain.height), g = c.getContext('2d'); g.drawImage(plain, 0, 0); g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = 'rgba(24,26,20,.8)'; g.fillRect(0, 0, c.width, c.height);
+  const wing = cut(s, { box: [90, 715, 184, 200], green: 1, out: [P('178,716 190,722 196,745 203,790 203,830 200,858 186,878 160,894 130,888 108,870 101,830 106,790 130,751 156,722')] });
+  g.save(); g.setTransform(Z, 0, 0, Z, 0, 0); g.globalAlpha = .8; g.translate(58, 172); g.rotate(-.1); g.scale(.95, 1.02); g.drawImage(wing, -62, -100, 184, 200); g.restore();
+  g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .2; g.drawImage(plain, 0, 0); g.restore();
+  let r = g.createLinearGradient(0, 0, c.width, 0); r.addColorStop(0, 'rgba(0,0,0,.45)'); r.addColorStop(.35, 'rgba(255,255,255,.1)'); r.addColorStop(.6, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = r; g.fillRect(0, 0, c.width, c.height);
+  if (split) {
+    g.setTransform(Z, 0, 0, Z, -b[0] * Z, -b[1] * Z); const L = P('584,252 587,266 585,278 587,290 583,304 583,318 579,332 579,346 575,360 573,376 570,392 568,408'), R = P('574,396 578,380 582,364 585,350 587,334 589,320 590,304 592,290 590,276 589,264');
+    g.fillStyle = '#0c0b09'; g.strokeStyle = 'rgba(238,236,214,.95)'; g.lineWidth = 1.1; g.lineJoin = 'round'; g.beginPath(); L.concat(R).forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fill(); g.stroke();
+  }
+  return c;
+}
+function veins(s) {                                      // the round close look, without the pointer, the blue dot and the tip of the speech bubble
+  patch(s, P('508,752 530,752 528,772 524,790 516,790 512,772'), -22, 6, 1.5);
+  patch(s, P('492,836 516,812 540,790 562,770 568,778 546,800 520,824 498,846'), -11, -9, 1.2);
+  patch(s, P('479,834 490,832 498,838 498,848 490,854 479,851 476,842'), 22, 2, 2);
+  const R = 78, b = [469 - R, 841 - R, R * 2, R * 2], c = big(s, b, 1), g = c.getContext('2d'), o = cv(c.width, c.height), q = o.getContext('2d'), h = c.width / 2;
+  q.beginPath(); q.arc(h, h, h - 6, 0, 7); q.fill(); q.globalCompositeOperation = 'source-in'; q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-over';
+  q.strokeStyle = '#fffdf6'; q.lineWidth = 10; q.beginPath(); q.arc(h, h, h - 6, 0, 7); q.stroke(); return o;
+}
+function work() {
+  const s = cv(im.width, im.height), out = {}, url = c => c.toDataURL('image/webp', .9); s.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0);
+  for (const k in CUT) out[k] = url(cut(s, CUT[k]));
+  const plain = cut(s, CUT.e1); out.e2 = url(clear(s, plain, false)); out.e3 = url(clear(s, plain, true)); out.eV = url(veins(s)); return out;
+}
+</script>

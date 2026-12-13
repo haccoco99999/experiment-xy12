@@ -30,7 +30,7 @@
     var hp = Mo.hostPlant(); hp.group.position.set(0, 0, PZ); scene.add(hp.group);
     var X = {
       T: T, U: U, UI: UI, L: L, Mo: Mo, MD: MD, APP: APP, scene: scene, env: env, state: state, PZ: PZ, SHOTS: SHOTS, V: V, plant: hp,
-      BF: 0.8, YOUNG: 0.5, bf: [], busy: 0,   /* BF, YOUNG: the size of the two grown butterflies and of the new one (smaller since 2026-12-13, the user's request; they were 1 and 0.62) */
+      BF: 0.8, bf: [], busy: 0,   /* BF: the size of the two grown butterflies (smaller since 2026-12-13, the user's request; it was 1) */
       growing: false, mode: 'garden', drops: {}, panelHooks: [], targets: {}, ticks: [], lensHooks: {}, disposers: [], lastAction: performance.now(), note: null, lensTag: null
     };
     var timed = [], hintTimer = null;
@@ -77,6 +77,7 @@
       return Lab.tween.to(g.rotation, { y: g.rotation.y + d }, secs || 0.5, { ease: 'inOutCubic' }).promise;
     };
     X.newButterfly = function (sex, o) { var b = Mo.butterfly(sex, Object.assign({ scale: X.BF }, o)); b.group.rotation.order = 'YXZ'; scene.add(b.group); X.bf.push(b); return b; };
+    X.youngButterfly = function () { var b = Mo.youngButterfly({ scale: X.PUPA }); b.group.rotation.order = 'YXZ'; scene.add(b.group); X.bf.push(b); return b; };   // the new butterfly, from the user's picture
     X.button = function (text, cls, fn, locked) {
       return el('button', { class: 'btn ' + (cls || 'btn-orange') + ' panel-btn' + (locked ? ' locked' : ''), text: text, attrs: locked ? { title: MD.msg.locked } : {},
         on: { click: function () { X.touch(); if (locked) { X.toast(MD.msg.locked, { type: 'warn' }); Lab.audio.play('wrong'); } else fn(); } } });

@@ -9,7 +9,13 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const files = {
-  exp7: { sperm: ['thi-nghiem-7', 'tinh-trung-buom.webp', 'bflySperm'], egg: ['thi-nghiem-7', 'trung-buom.webp', 'bflyEgg'] },
+  /* the mouse digests its food (tools/anh-tn4-tieu-hoa.html, 2026-12-13) */
+  exp4: { ...Object.fromEntries(['d1', 'd2', 'd3', 'd4', 'd5', 'd6'].map((k) => [k, ['thi-nghiem-4', 'tieu-hoa-' + k + '.webp', k]])),
+    /* and breathes (tools/anh-tn4-trao-doi-khi.html) */
+    ...Object.fromEntries(['h1', 'h2', 'h3', 'h4'].map((k) => [k, ['thi-nghiem-4', 'trao-doi-khi-' + k + '.webp', k]])) },
+  exp7: { sperm: ['thi-nghiem-7', 'tinh-trung-buom.webp', 'bflySperm'], egg: ['thi-nghiem-7', 'trung-buom.webp', 'bflyEgg'],
+    /* the butterfly leaving the chrysalis (tools/anh-tn7-thoat-nhong.html, 2026-12-13) */
+    ...Object.fromEntries(['e1', 'e2', 'e3', 'e4', 'e5', 'e6', 'e7', 'e8', 'e9', 'eL', 'eR', 'eB', 'eV'].map((k) => [k, ['thi-nghiem-7', 'thoat-nhong-' + k + '.webp', k]])) },
   exp8: { sperm: ['thi-nghiem-8', 'tinh-trung-heo.webp', 'pigSperm'], egg: ['thi-nghiem-8', 'trung-heo.webp', 'pigEgg'],
     /* the growing embryo and fetus (tools/anh-tn8-phoi-thai.html, 2026-12-13): nine pictures in the order of the drawing, and the blurred tissue behind them */
     ...Object.fromEntries(['g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'g8', 'g9', 'womb'].map((k) => [k, ['thi-nghiem-8', 'phoi-thai-' + k + '.webp', k]])) }
@@ -21,7 +27,7 @@ if (process.argv[2]) {
   const res = JSON.parse(m[1]);
   for (const e of Object.keys(files)) for (const k of Object.keys(files[e])) if (res[files[e][k][2]]) { writeFileSync(path(files[e][k]), Buffer.from(res[files[e][k][2]].split(',')[1], 'base64')); console.log('saved', files[e][k][1]); }   // a dump may hold only some pictures (tools/anh-tn7-moi.html makes the two of Experiment 7)
 }
-let js = '/* Lab.assets.exp7 / exp8 – the sperm and egg pictures of the fertilization steps, made from assets/thi-nghiem-7 and thi-nghiem-8/*.webp\n' +
+let js = '/* Lab.assets.exp4 / exp7 / exp8 – the pictures cut from the user\'s drawings, made from assets/thi-nghiem-4, -7 and -8/*.webp\n' +
   '   by tools/make-tn7-tn8-photos.mjs. Do not edit by hand. Each sperm points its head to the right. */\n(function (A) {\n';
 for (const e of Object.keys(files)) {
   js += '  A.' + e + ' = Object.assign(A.' + e + ' || {}, {\n';

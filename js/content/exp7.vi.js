@@ -123,8 +123,15 @@
       hatchTask: 'Bấm ▶ CHUYỂN SANG GIAI ĐOẠN NỞ. Em có thể dùng kính lúp để nhìn cụm trứng.',
       cutTask: 'Bấm [ MẶT CẮT 3D ] để xem bên trong nhộng.',
       nectar: 'Bướm bay đến bông hoa để hút mật.',
-      /* the four moments of the emergence (2026-12-09, the user asked for a clearer emergence) */
-      emergeCrack: 'VỎ NHỘNG NỨT RA', emergeOut: 'BƯỚM CHUI RA', emergeWings: 'CÁNH NỞ RỘNG', emergeDry: 'HONG KHÔ CÁNH',
+      /* the moments of the emergence, after the user's picture (2026-12-13): [name, day or time, one sentence] */
+      emerge: {
+        clear: ['BƯỚM ĐÃ HÌNH THÀNH', 'NGÀY 28', 'Vỏ nhộng trong dần, nhìn thấy đôi cánh gập bên trong.'],
+        crack: ['PHÁ VỎ NHỘNG', 'NGÀY 28', 'Bướm cựa quậy, làm vỏ nhộng nứt ra.'],
+        out: ['BƯỚM CHUI RA', 'NGÀY 28', 'Bướm từ từ thoát khỏi vỏ nhộng, thân và cánh còn mềm.'],
+        soft: ['CÁNH CÒN NHĂN VÀ MỀM', 'NGÀY 28', 'Bướm bám chân vào vỏ nhộng, để đôi cánh rủ xuống.'],
+        pump: ['BƠM DỊCH VÀO GÂN CÁNH', 'NGÀY 28', 'Bướm bơm dịch từ thân vào các gân cánh, cánh căng dần ra.'],
+        dry: ['HONG KHÔ CÁNH', 'KHOẢNG 1 GIỜ', 'Cánh khô và cứng dần.']
+      },
       keepGoing: 'Đợi một chút, sâu non đang lớn lên.',
       hintChain: 'Gợi ý',
       diagramTitle: 'SƠ ĐỒ TỔNG HỢP',

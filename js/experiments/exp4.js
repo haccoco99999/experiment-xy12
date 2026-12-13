@@ -1,6 +1,6 @@
 /* Experiment 4 – "Tìm hiểu sự trao đổi nước, không khí và thức ăn của động vật với môi trường" (chuột bạch).
    This file: the scene, the tool tray, the side panel, placing the rat, its information table, the cameras and the magnifier.
-   exp4-air.js, exp4-wfw.js and exp4-finale.js add the rest through Lab.exp4mods and share the object `X`. */
+   exp4-air.js, exp4-digest.js, exp4-wfw.js and exp4-finale.js add the rest through Lab.exp4mods and share the object `X`. */
 (function (Lab) {
   'use strict';
   var T = window.THREE, U = Lab.util, UI = Lab.ui, L = Lab.logic.exp4, Mo = Lab.models;
@@ -100,7 +100,7 @@
       if (X.finaleShown && X.finale) X.finale.render(stack);
       stack.appendChild(U.el('div', { class: 'panel-card' }, U.el('div', { class: 'panel-title', text: APP.chooseTopic }), topicButton('air'), topicButton('wfw')));
       if (state.topic === 'air' && state.airDone) stack.appendChild(U.el('div', { class: 'panel-card task-card' },
-        marks(['o2', 'co2']), U.el('p', { class: 'task-text', text: APP.airFlow })));
+        marks(['o2', 'co2']), U.el('p', { class: 'task-text', text: APP.airFlow }), X.finaleShown ? null : APP.airResult.map(function (t) { return U.el('p', { class: 'task-text small', text: '✓ ' + t }); })));
       else if (state.topic === 'wfw') stack.appendChild(U.el('div', { class: 'panel-card' }, marks(['food', 'water', 'waste', 'urine'])));
       var nf = X.bodyFlows ? X.bodyFlows() : 0;                            // the two exchange lines shown after time passes
       if (nf && state.topic === 'wfw' && !X.finaleShown) stack.appendChild(U.el('div', { class: 'panel-card task-card' }, U.el('div', { class: 'panel-title', text: APP.bodyTitle }),
@@ -213,7 +213,7 @@
 
     X.refresh(); Lab.loop.wake();
     return {
-      dispose: function () { alive = false; clearInterval(hintTimer); Lab.stage.onPick(null); X.stopFx(); Lab.stage.afterRender = null; if (back.parentNode) back.parentNode.removeChild(back); },
+      dispose: function () { alive = false; X.digest.close(); clearInterval(hintTimer); Lab.stage.onPick(null); X.stopFx(); Lab.stage.afterRender = null; if (back.parentNode) back.parentNode.removeChild(back); },
       api: { state: function () { return state; }, X: X, drop: handleDrop, busy: function () { return X.busy; } }
     };
   }

@@ -5,8 +5,7 @@
      api.setWingSize(k) makes them small and crumpled (0.3) or full size (1), api.tail = the tip of the abdomen (local x, negative).
    • Mo.eggs(): a small cluster hanging under a leaf (setDark, setCrack, setHatched).
    • Mo.larva(): the caterpillar, pale green like the leaf. Natural length 1 (setSize scales it); pose(time, moving, jk) crawls it or bends it into a J (jk = 1); skin() copies the old skin.
-   • Mo.pupa(): the chrysalis hanging from its top. setLook(k) darkens it before the butterfly comes out, setCrack, setEmpty. (setGlass and the four inner parts are
-     no longer used since 2026-12-09: the user asked to drop the 3D cut.) */
+   The chrysalis and the butterfly that comes out of it are in js/models/emergence.js. */
 (function (Lab) {
   'use strict';
   var T = window.THREE, M = Lab.mat, P = Lab.prim, U = Lab.util, Mo = Lab.models;
@@ -217,45 +216,6 @@
       }
     };
     api.pose(0, false, 0);
-    return api;
-  };
-
-  /* ---------------------------------------------------------------- the chrysalis (hangs from the origin) */
-  Mo.pupa = function () {
-    var g = new T.Group(); g.name = 'pupa';
-    var profile = [[0.0, -1.0], [0.05, -0.97], [0.14, -0.86], [0.22, -0.66], [0.25, -0.46], [0.22, -0.28], [0.13, -0.14], [0.06, -0.06], [0.035, 0]];
-    var caseMat = M.std(0x86c85c, { roughness: 0.32, transparent: true, opacity: 1 }), shell = new T.Mesh(P.lathe(profile, 28), caseMat); shell.castShadow = true; shell.userData.pick = 'pupa'; g.add(shell);
-    /* no gold dots (2026-12-09): those belong to the monarch; the pale white butterfly here has a plain green pupa */
-    var pad = new T.Mesh(new T.CylinderGeometry(0.16, 0.13, 0.03, 16), M.std(0xf4f1e6, { roughness: 0.9 })); pad.position.y = 0.03; pad.userData.noPick = true; g.add(pad);
-    /* four parts inside; each has its own material so it can glow */
-    var inner = new T.Group(); inner.visible = false; g.add(inner);
-    function part(name, mats, meshes) { meshes.forEach(function (m) { m.userData.noPick = true; inner.add(m); }); return { mat: mats, meshes: meshes }; }
-    var mw = M.std(0xff9a2e, { roughness: 0.5 }), me = M.std(0x1d2a52, { roughness: 0.3 }), ml = M.std(0x7a5aa0, { roughness: 0.5 }), mp = M.std(0xe870a0, { roughness: 0.4 });
-    var parts = {
-      wing: part('wing', mw, [-1, 1].map(function (s) { var w = new T.Mesh(P.ellipsoid(0.085, 0.27, 0.05, 14), mw); w.position.set(s * 0.13, -0.42, 0.03); w.rotation.z = -s * 0.1; return w; })),
-      eye: part('eye', me, [-1, 1].map(function (s) { return ball(0.05, me, s * 0.075, -0.78, 0.13); })),
-      leg: part('leg', ml, [-1, 1].map(function (s) { return rod(V(s * 0.06, -0.48, 0.19), V(s * 0.09, -0.7, 0.16), 0.014, ml); })),
-      proboscis: part('proboscis', mp, [(function () { var t = new T.Mesh(new T.TorusGeometry(0.05, 0.014, 8, 20, Math.PI * 1.6), mp); t.position.set(0, -0.68, 0.2); return t; })()])
-    };
-    var at = { wing: V(0.13, -0.42, 0.06), eye: V(0.075, -0.78, 0.16), leg: V(0.08, -0.6, 0.19), proboscis: V(0, -0.68, 0.24) };
-    var crack = new T.Mesh(new T.BoxGeometry(0.012, 0.5, 0.012), M.std(0x1a1410, { roughness: 0.6 })); crack.position.set(0, -0.5, 0.245); crack.scale.y = 0.001; crack.userData.noPick = true; g.add(crack);
-    var jade = new T.Color(0x86c85c), aged = new T.Color(0x2c3122), pale = new T.Color(0xe8f0d8);
-    var api = {
-      group: g, parts: parts, at: at, shell: shell,
-      setLook: function (k) { caseMat.color.copy(jade).lerp(aged, cl(k)); Lab.loop.wake(); },
-      setGlass: function (k) { caseMat.opacity = 1 - 0.7 * cl(k); caseMat.depthWrite = k < 0.05; inner.visible = k > 0.02; Lab.loop.wake(); },
-      setCrack: function (k) { crack.scale.y = Math.max(0.001, k); Lab.loop.wake(); },
-      setEmpty: function (b) { caseMat.color.copy(b ? pale : jade); caseMat.opacity = b ? 0.35 : 1; caseMat.depthWrite = !b; inner.visible = false; Lab.loop.wake(); },
-      /* the four inner parts glow: name = 'wing' | 'eye' | 'leg' | 'proboscis' or null for none */
-      highlight: function (name) {
-        Object.keys(parts).forEach(function (n) { var on = n === name; parts[n].mat.emissive.setHex(on ? 0xffe066 : 0x000000); parts[n].mat.emissiveIntensity = on ? 0.9 : 0; parts[n].meshes.forEach(function (m) {
-          if (!m.userData.baseScale) m.userData.baseScale = m.scale.clone();          // the eye balls are unit spheres scaled to 0.05: grow from their own size, not from 1
-          m.scale.copy(m.userData.baseScale).multiplyScalar(on ? 1.15 : 1);
-        }); });
-        Lab.loop.wake();
-      },
-      world: function (v) { g.updateMatrixWorld(true); return g.localToWorld(v.clone()); }
-    };
     return api;
   };
 })(window.Lab);

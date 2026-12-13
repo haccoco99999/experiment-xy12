@@ -115,29 +115,48 @@
       var X = api.X;
       function body() { var r = Lab.stage.rectOf(X.rat.bodyBox(), 0); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; }
       await S4.air(api);
-      await dragMol(mols('o2')[0], body()); await adv(4.5);
+      await dragMol(mols('o2')[0], body()); await until('the steps after O₂', function () { return !X.busy; }, 60); await adv(1);
       var text = document.querySelector('#panel').textContent;
       if (text.includes('Khí ô-xi -> Chuột -> Khí các-bô-níc.') || text.includes('O₂ VÀO') || text.includes('CO₂ RA')) throw new Error('the gas results card should stay hidden after O₂ enters and before CO₂ leaves');
       var lungSpot = Lab.stage.project(X.rat.world(new THREE.Vector3(0, 0.7, 0)));
       var lung = mols('co2').sort(function (a, b) { return Math.hypot(a.x - lungSpot.x, a.y - lungSpot.y) - Math.hypot(b.x - lungSpot.x, b.y - lungSpot.y); })[0];
       if (!lung || Math.hypot(lung.x - lungSpot.x, lung.y - lungSpot.y) > 60) throw new Error('the CO₂ molecule should appear at the lungs after O₂ enters');
-      await dragMol(lung, { x: Lab.stage.insets.l + 60, y: Lab.stage.insets.t + 190 }); await adv(4.5);
+      await dragMol(lung, { x: Lab.stage.insets.l + 60, y: Lab.stage.insets.t + 190 }); await until('CO₂ is out', function () { return !X.busy; }, 40); await adv(1);
       text = document.querySelector('#panel').textContent;
       if (!text.includes('O₂ VÀO ✓') || !text.includes('CO₂ RA ✓') || !text.includes('Khí ô-xi -> Chuột -> Khí các-bô-níc.')) throw new Error('the gas results card should appear after CO₂ leaves');
     },
-    food: async function (api) { await S4.placed(api); click('.topic-btn[data-topic=wfw]'); await adv(1.5); api.drop('food', 'near'); await adv(4.2); },
-    water: async function (api) { await S4.food(api); await adv(2.2); api.drop('water', 'near'); await adv(3.6); },
+    food: async function (api) { await S4.placed(api); click('.topic-btn[data-topic=wfw]'); await adv(1.5); api.drop('food', 'near'); await until('the mouse has eaten', function () { return !api.X.busy; }, 40); },
+    water: async function (api) { await S4.food(api); api.drop('water', 'near'); await adv(3.6); },
     later: async function (api) { await S4.water(api); await adv(1.2); },
     waste: async function (api) {
-      await S4.water(api); await adv(15);
+      await S4.water(api); await until('waste and urine', function () { return api.state().urineOut && !api.X.busy; }, 80);
       var lines = Array.from(document.querySelectorAll('.panel-card.task-card .task-text')).map(function (p) { return p.textContent; });
       if (!lines.includes('Các chất hữu cơ trong thức ăn -> Chuột -> Các chất thải.') || !lines.includes('Nước -> Chuột -> Nước tiểu.')) throw new Error('the two updated exchange lines should appear after drinking');
       if (lines.some(function (line) { return line.indexOf('→') >= 0; })) throw new Error('the replaced exchange lines should no longer appear');
     },
-    wfwGo: async function (api) { await S4.water(api); await adv(24); },
+    wfwGo: async function (api) { await S4.waste(api); await adv(2); },
+    /* the round close look at each step of breathing (?step=inhale, airway, alveoli, exhale) */
+    breath: async function (api) {
+      var st = new URLSearchParams(location.search).get('step') || 'alveoli', X = api.X;
+      function body() { var r = Lab.stage.rectOf(X.rat.bodyBox(), 0); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; }
+      await S4.air(api); await dragMol(mols('o2')[0], body());
+      if (st === 'exhale') {
+        await until('the steps after O₂', function () { return !X.busy; }, 60); await adv(1); var b = Lab.stage.project(X.rat.world(new THREE.Vector3(0, 0.7, 0)));
+        await dragMol({ x: b.x, y: b.y }, { x: Lab.stage.insets.l + 60, y: Lab.stage.insets.t + 190 });
+      }
+      await until(st, function () { return X.digest.step() === st; }, 60); await adv(1.6);
+    },
+    /* the round close look at each step of the digestion (?step=bite, chew, stomach, bowel, stool) */
+    digest: async function (api) {
+      var st = new URLSearchParams(location.search).get('step') || 'stomach';
+      await S4.placed(api); click('.topic-btn[data-topic=wfw]'); await adv(1.5); api.drop('food', 'near');
+      if (st !== 'bite' && st !== 'chew') { await until('the mouse has eaten', function () { return !api.X.busy; }, 40); api.drop('water', 'near'); }
+      await until(st, function () { return api.X.digest.step() === st; }, 60); await adv(3.6);
+      if (api.X.rat.xray !== 0) throw new Error('the mouse should keep its fur while the food is digested');
+    },
     finale: async function (api) {
       await S4.airGo(api); click('.topic-btn[data-topic=wfw]'); await adv(1.5);
-      api.drop('food', 'near'); await adv(6.5); api.drop('water', 'near'); await adv(24 + 24);
+      api.drop('food', 'near'); await until('the mouse has eaten', function () { return !api.X.busy; }, 40); api.drop('water', 'near'); await until('all done', function () { return api.state().finished; }, 90); await adv(20);
       document.getElementById('caption').innerHTML = ''; document.getElementById('toasts').innerHTML = '';
     },
     replay: async function (api) { await S4.finale(api); click('.synth-btn'); await adv(1.5); },
@@ -355,7 +374,7 @@
     /* the new butterfly hangs below the empty case with its wings folded together (before it flies to the flower) */
     emerging: async function (api) {
       await S7.cut(api); await pressPanel(api, 'emerge');
-      await until('the new butterfly spreads its wings', function () { var b = api.X.bf[api.X.bf.length - 1]; return b && b.mode === 'hold' && b.size > 0.99; }, 180);
+      await until('the new butterfly spreads its wings', function () { var b = api.X.bf[api.X.bf.length - 1]; return b && b.mode === 'hold' && b.HEAD; }, 180); await adv(3.0);
     },
     adult: async function (api) { await S7.cut(api); await pressPanel(api, 'emerge'); await until('the new butterfly', function () { return api.state().adult && !api.X.busy; }, 180); },
     /* since 2026-11-15 the magnifier and the four dots are optional: the same story without them, ending at the flower */
@@ -522,6 +541,7 @@
     await adv(0.1);
     document.body.dataset.ready = '1';
   }
+  window.shotAdv = adv;                          // for helpers that film a scene step by step
   if (!location.hash) location.hash = '#' + exp;
   window.addEventListener('load', function () { setTimeout(go, 400); });
 })();

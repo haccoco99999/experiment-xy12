@@ -96,7 +96,7 @@
     await Lab.tween.value(1.2, function (k) { g.position.lerpVectors(p0, p1, k); g.quaternion.copy(q0).slerp(q1, k); }, { ease: 'inOutQuad' }).promise;      // it swings under the branch
     await Lab.tween.value(1.6, function (k) { lv.jk = k; }, { ease: 'inOutCubic' }).promise;              // it hangs in a J shape
     await X.wait(0.6); Lab.audio.play('pop'); Lab.fx.sparkles(X.scene, V(hang.x, hang.y - 0.6, hang.z), 0xc8f08a, 12);
-    X.pupa = Mo.pupa(); X.pupa.group.position.copy(hang); X.pupa.group.scale.setScalar(0.05); X.scene.add(X.pupa.group);
+    X.pupa = Mo.chrysalis(); X.pupa.group.position.copy(hang); X.pupa.group.scale.setScalar(0.05); X.scene.add(X.pupa.group);
     g.visible = false;
     await Lab.tween.to(X.pupa.group.scale, { x: X.PUPA, y: X.PUPA, z: X.PUPA }, 1.1, { ease: 'outBack' }).promise;     // a chrysalis that fits the smaller caterpillar
     X.dispose(g); X.larva = null;

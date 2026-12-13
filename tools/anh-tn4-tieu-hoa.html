@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8"><title>anh-tn4-tieu-hoa</title>
+<!-- Developer helper (2026-12-13): cuts the pictures of the user's drawing assets/thi-nghiem-4/chuot-tieu-hoa.png (how a mouse digests a maize grain) for the
+     round close look in Experiment 4 (js/experiments/exp4-digest.js).
+       d1 the mouse biting a grain, d2 the mouse chewing: the fur is turned white like the mouse of the app; the ball on the cheek of d2 is covered with fur
+       d3 the gullet and the stomach, d4 the bowels: cut out of the see-through body (the user's wish: no see-through mouse). In d4 the pipe that ran from the
+          mouth straight into the large bowel is left out
+       d5 the opened large bowel without its pellets, d6 one pellet
+     Run it like tools/anh-tn8-phoi-thai.html, then node tools/make-tn7-tn8-photos.mjs <saved file> -->
+<pre id="out"></pre>
+<script>
+const Z = 2.6, im = new Image(); im.onload = () => { document.getElementById('out').textContent = JSON.stringify(work()); }; im.src = '../assets/thi-nghiem-4/chuot-tieu-hoa.png';
+const P = s => s.trim().split(/\s+/).map(q => q.split(',').map(Number));
+const O = (cx, cy, rx, ry) => Array.from({ length: 32 }, (_, i) => [cx + rx * Math.cos(i * Math.PI / 16), cy + ry * Math.sin(i * Math.PI / 16)]);
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
+function path(g, p) {
+  const n = p.length, m = i => p[(i + n) % n]; g.beginPath(); g.moveTo(p[0][0], p[0][1]);
+  for (let i = 0; i < n; i++) { const a = m(i - 1), b = m(i), c = m(i + 1), d = m(i + 2); g.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]); }
+  g.closePath();
+}
+function patch(s, pts, dx, dy, soft) {
+  const c = cv(s.width, s.height), g = c.getContext('2d'); g.filter = 'blur(' + soft + 'px)'; path(g, pts); g.fill(); g.filter = 'none'; g.globalCompositeOperation = 'source-in'; g.drawImage(s, -dx, -dy);
+  s.getContext('2d').drawImage(c, 0, 0);
+}
+function big(s, [x, y, w, h]) {
+  const c = cv(w * Z, h * Z), g = c.getContext('2d', { willReadFrequently: true }), b = cv(c.width, c.height), bg = b.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(s, x, y, w, h, 0, 0, c.width, c.height);
+  bg.filter = 'blur(2.8px)'; bg.drawImage(c, 0, 0); const a = g.getImageData(0, 0, c.width, c.height), e = bg.getImageData(0, 0, c.width, c.height);
+  for (let i = 0; i < a.data.length; i++) if (i % 4 < 3) a.data[i] += .6 * (a.data[i] - e.data[i]); g.putImageData(a, 0, 0); return c;
+}
+function mask(b, outs, soft) { const m = cv(b[2] * Z, b[3] * Z), g = m.getContext('2d'); g.filter = 'blur(' + soft + 'px)'; g.setTransform(Z, 0, 0, Z, -b[0] * Z, -b[1] * Z); outs.forEach(p => { path(g, p); g.fill(); }); return m; }
+function white(c, b, body, keeps) {                       // brown fur → white fur; pink skin, the eye and the grain stay
+  const g = c.getContext('2d'), m = mask(b, [body], 5), q = m.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.filter = 'none'; q.globalCompositeOperation = 'destination-out'; q.drawImage(mask(b, keeps, 3), 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), a = q.getImageData(0, 0, c.width, c.height).data, v = d.data;
+  for (let i = 0; i < v.length; i += 4) {
+    const r = v[i], gg = v[i + 1], bb = v[i + 2], M = Math.max(r, gg, bb), n = Math.min(r, gg, bb), C = M - n, s = M ? C / M : 0, h = C ? (M === r ? 60 * (gg - bb) / C : 180) : 30;
+    const hh = h > 300 ? h - 360 : h, pink = Math.min(1, Math.max(0, (s - .16) / .24)) * Math.min(1, Math.max(0, (24 - hh) / 14)), k = a[i + 3] / 255 * (1 - .8 * pink), L = (.3 * r + .59 * gg + .11 * bb) / 255;
+    const W = 255 * Math.min(1, .2 + .9 * Math.pow(L, .5)), t = [W, W * .985, W * .955]; for (let j = 0; j < 3; j++) v[i + j] += (t[j] - v[i + j]) * k;
+  }
+  g.putImageData(d, 0, 0); return c;
+}
+function keep(c, m) { const g = c.getContext('2d'); g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0); g.globalCompositeOperation = 'source-over'; return c; }
+function work() {
+  const s = cv(im.width, im.height), out = {}, url = c => c.toDataURL('image/webp', .9); s.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0); let b;
+  b = [105, 225, 215, 215]; out.d1 = url(white(big(s, b), b, P('100,264 119,258 124,240 135,226 160,220 175,232 188,246 210,246 235,246 240,235 248,220 262,220 270,240 270,262 282,280 295,300 305,318 308,335 303,348 292,356 284,360 284,372 296,372 299,385 290,398 275,402 250,405 240,420 225,445 100,445'), [O(266, 380, 21, 23), O(233, 295, 14, 13), O(288, 288, 5, 8)]));
+  patch(s, P('508,345 520,322 545,312 575,315 598,330 603,352 597,378 580,394 555,400 530,395 514,375'), -78, 0, 7);
+  patch(s, P('560,330 590,325 606,345 600,375 580,390 560,372'), -120, 12, 8);
+  b = [482, 226, 216, 216]; out.d2 = url(white(big(s, b), b, P('470,262 473,240 485,218 525,218 545,238 570,238 592,240 600,220 620,220 628,240 626,255 640,270 655,285 668,310 677,330 676,345 668,357 658,364 665,372 665,385 657,395 656,415 640,425 625,425 615,450 470,450'), [P('622,362 655,362 663,378 655,397 640,412 632,415 618,395'), O(596, 290, 15, 13), O(656, 287, 4, 8)]));
+  b = [880, 246, 145, 152]; out.d3 = url(keep(big(s, b), mask(b, [P('937,246 934,270 935,290 940,305 950,316 959,323 962,332 960,342 952,350 940,353 930,350 918,344 905,344 895,350 890,360 888,375 888,392 900,392 900,370 904,362 911,361 917,366 921,376 930,387 943,393 960,394 978,391 995,380 1007,365 1014,348 1016,330 1012,314 1003,301 990,294 977,293 966,297 958,300 952,294 951,280 953,265 955,246')], 1.2)));
+  b = [1250, 300, 170, 160]; const g4 = keep(big(s, b), mask(b, [P('1262,318 1272,310 1287,308 1298,312 1310,319 1325,326 1337,328 1350,326 1365,318 1376,310 1387,307 1398,310 1405,320 1407,335 1409,350 1412,370 1413,392 1411,412 1406,428 1396,438 1382,447 1366,451.5 1352,449 1346,446 1346,457 1322,457 1321,445 1323,434 1328,427 1322,425 1312,426 1303,419 1301,408 1298,404 1291,403 1288,409 1280,414.5 1270,414 1262,406 1257,392 1255,375 1255,360 1257,345 1260,332')], 1.2));
+  { const g = g4.getContext('2d'), d = g.getImageData(0, 0, g4.width, g4.height), v = d.data; for (let i = 0; i < v.length; i += 4) { const k = Math.min(1, Math.max(0, (v[i] - 168) / 34)) * Math.min(1, Math.max(0, (v[i] - v[i + 2] - 40) / 30 + (v[i] > 235 ? 1 : 0))); v[i + 3] *= k; } g.putImageData(d, 0, 0); }
+  out.d4 = url(g4);
+  b = [15, 640, 405, 242]; const CANAL = P('82,746 105,747 130,753 150,763 170,772 195,778 220,778 245,776 265,771 285,763 305,749 325,733 340,716 348,705 361,716 366,728 364,745 356,765 343,781 324,798 304,814 284,826 261,836 235,843 210,845 186,841 166,833 141,824 116,815 91,812 76,808 70,790 69,766');
+  out.d6 = url(keep(big(s, [180, 782, 64, 58]), mask([180, 782, 64, 58], [O(212, 811, 27, 24)], 1.2)));
+  const g5 = big(s, b), q = g5.getContext('2d'), f = mask(b, [CANAL], 1.5), fg = f.getContext('2d'); fg.globalCompositeOperation = 'source-in'; fg.filter = 'none'; fg.setTransform(Z, 0, 0, Z, -b[0] * Z, -b[1] * Z);
+  const r = fg.createLinearGradient(0, 720, 0, 848); r.addColorStop(0, '#a8450c'); r.addColorStop(.5, '#d9690f'); r.addColorStop(1, '#f08a2a'); fg.fillStyle = r; fg.fillRect(0, 600, 500, 300); q.drawImage(f, 0, 0);
+  out.d5 = url(keep(g5, mask(b, [P('10,738 30,722 50,712 70,709 85,714 100,710 118,712 130,722 145,721 158,728 172,730 188,737 205,733 222,738 240,729 256,730 262,721 277,717 284,708 296,698 312,692 318,684 316,670 324,656 330,640 420,640 408,670 411,690 408,712 396,728 392,748 385,765 378,780 365,800 350,815 338,828 325,840 308,850 290,858 270,866 250,873 225,877 205,876 185,873 165,868 145,861 125,852 100,845 78,843 62,845 45,853 30,860 10,864')], 1.4)));
+  return out;
+}
+</script>

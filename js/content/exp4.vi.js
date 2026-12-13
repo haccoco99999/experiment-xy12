@@ -93,6 +93,7 @@
       chooseTopic: 'CHỌN NỘI DUNG',
       chooseWfw: 'Hãy chọn TRAO ĐỔI NƯỚC, THỨC ĂN VÀ CHẤT THẢI trước nhé.',
       airFlow: 'Khí ô-xi -> Chuột -> Khí các-bô-níc.',     // the user's wording; 2026-12-09 only the stray space in "các-bô- níc" was removed
+      airResult: ['Cơ thể nhận được khí ô-xi để hoạt động và lớn lên.', 'Cơ thể thải được khí các-bô-níc, là chất thải của quá trình hô hấp.'],     // the user's picture, 2026-12-13
       magOff: 'Hãy đưa kính phóng đại đến chuột hoặc các vật xung quanh.',
       magOn: 'Kính phóng đại đang cho em nhìn gần hơn. Nhấp vào kính để cất đi.',
       tapMouse: 'Nhấp vào chuột để xem thông tin.',
@@ -104,6 +105,19 @@
         'Các chất hữu cơ trong thức ăn -> Chuột -> Các chất thải.',
         'Nước -> Chuột -> Nước tiểu.'
       ],
+      /* how the food is digested, and how the mouse breathes, after the user's pictures (2026-12-13): [name, step, one sentence] */
+      digest: {
+        bite: ['ĂN THỨC ĂN', 'BƯỚC 1/6', 'Chuột dùng răng cửa cắn nhỏ hạt ngô và đưa vào miệng.'],
+        chew: ['NGHIỀN VÀ TRỘN THỨC ĂN', 'BƯỚC 2/6', 'Răng hàm nghiền nhỏ thức ăn, nước bọt làm mềm thức ăn.'],
+        stomach: ['XUỐNG DẠ DÀY', 'BƯỚC 3/6', 'Thức ăn được nuốt qua thực quản xuống dạ dày và được tiêu hóa thêm.'],
+        bowel: ['HẤP THỤ CHẤT DINH DƯỠNG', 'BƯỚC 4/6', 'Ở ruột non, chất dinh dưỡng đi qua thành ruột vào máu.'],
+        stool: ['HÌNH THÀNH PHÂN', 'BƯỚC 5/6', 'Ruột già hấp thụ nước. Phần thức ăn không tiêu hóa được tạo thành phân.'],
+        inhale: ['CHUỘT HÍT THỞ', 'BƯỚC 1/4', 'Chuột hít không khí qua mũi.'],
+        airway: ['KHÔNG KHÍ ĐI VÀO PHỔI', 'BƯỚC 2/4', 'Không khí theo đường thở xuống phổi.'],
+        alveoli: ['TRAO ĐỔI KHÍ Ở PHỔI', 'BƯỚC 3/4', 'Khí ô-xi từ không khí đi vào máu. Khí các-bô-níc từ máu đi ra phổi.'],
+        exhale: ['THẢI KHÍ RA NGOÀI', 'BƯỚC 4/4', 'Chuột thở ra, đẩy khí các-bô-níc ra ngoài qua mũi.'],
+        out: ['THẢI PHÂN RA NGOÀI', 'BƯỚC 6/6', 'Phân được đẩy ra ngoài qua hậu môn.']
+      },
       backToTable: 'VỀ BÀN QUAN SÁT',
       learnedTitle: 'BẢNG TỔNG HỢP',
       conclusionTitle: 'KẾT LUẬN',
